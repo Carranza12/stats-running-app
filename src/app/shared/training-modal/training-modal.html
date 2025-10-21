@@ -1,0 +1,162 @@
+@if (showModal()) {
+  <div class="fixed inset-0 z-50 bg-black/95 training-modal">
+    <div class="min-h-screen flex flex-col p-6">
+      <!-- Header -->
+      <div class="flex justify-between items-center mb-8">
+        <h2 class="text-2xl font-bold">Nuevo Entrenamiento</h2>
+        <button (click)="closeModal()" class="text-gray-400 hover:text-white">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      
+      <!-- Step Progress -->
+      <div class="flex justify-between mb-8">
+        @for (step of trainingSteps; track step; let i = $index) {
+          <div class="flex-1 relative">
+            <div class="h-1 bg-gray-800" [class.bg-blue-500]="i <= currentStep()"></div>
+            <div class="absolute -top-2 left-1/2 transform -translate-x-1/2">
+              <div class="w-4 h-4 rounded-full" 
+                   [class]="i <= currentStep() ? 'bg-blue-500' : 'bg-gray-800'"></div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Step Content -->
+      <div class="flex-1 flex flex-col">
+        <h3 class="text-xl font-bold mb-2">{{trainingSteps[currentStep()].title}}</h3>
+        <p class="text-gray-400 mb-8">{{trainingSteps[currentStep()].description}}</p>
+        
+        <!-- Step specific content -->
+        @switch (currentStep()) {
+          @case (0) {
+            <div class="space-y-6">
+              <!-- Fecha -->
+              <div>
+                <label class="block text-sm font-medium mb-2">Fecha del entrenamiento</label>
+                <input 
+                  type="date" 
+                  [value]="trainingData().date"
+                  (change)="updateDate($any($event.target).value)"
+                  class="w-full p-4 rounded-xl bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+              </div>
+              
+              <!-- Hora -->
+              <div>
+                <label class="block text-sm font-medium mb-2">¿A qué hora iniciaste el entrenamiento?</label>
+                <input 
+                  type="time" 
+                  [value]="trainingData().time"
+                  (change)="updateTime($any($event.target).value)"
+                  class="w-full p-4 rounded-xl bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+              </div>
+            </div>
+          }
+          @case (1) {
+            <div class="space-y-4">
+              @for (type of trainingTypes; track type) {
+                <button 
+                  (click)="selectTrainingType(type)"
+                  class="w-full p-4 rounded-xl text-left transition-colors"
+                  [class]="trainingData().type === type ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-800/50 hover:bg-gray-700/50'">
+                  <span class="font-medium">{{type}}</span>
+                </button>
+              }
+            </div>
+          }
+          @case (2) {
+            <div class="space-y-4">
+              <label class="block text-sm font-medium mb-2">Kilómetros totales</label>
+              <input 
+                type="number" 
+                step="0.1"
+                placeholder="0.0" 
+                [value]="trainingData().distance || ''"
+                (input)="updateDistance(+$any($event.target).value)"
+                class="w-full p-4 rounded-xl bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-2xl">
+              <div class="text-center text-gray-400">km</div>
+            </div>
+          }
+          @case (3) {
+            <div class="space-y-4">
+              <label class="block text-sm font-medium mb-2">Minutos totales del entrenamiento</label>
+              <input 
+                type="number" 
+                placeholder="0" 
+                [value]="trainingData().duration || ''"
+                (input)="updateDuration(+$any($event.target).value)"
+                class="w-full p-4 rounded-xl bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-2xl">
+              <div class="text-center text-gray-400">minutos</div>
+            </div>
+          }
+          @case (4) {
+            <div class="space-y-6">
+              <!-- Notas -->
+              <div>
+                <label class="block text-sm font-medium mb-2">Notas adicionales</label>
+                <textarea 
+                  placeholder="Describe cómo te sentiste, detalles del entrenamiento..." 
+                  rows="4"
+                  [value]="trainingData().notes"
+                  (input)="updateNotes($any($event.target).value)"
+                  class="w-full p-4 rounded-xl bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none">
+                </textarea>
+              </div>
+              
+              <!-- Evidencias/Fotos -->
+              <div>
+                <label class="block text-sm font-medium mb-2">Evidencias (Fotos)</label>
+                <input 
+                  type="file" 
+                  multiple 
+                  accept="image/*"
+                  (change)="onFileSelect($event)"
+                  class="hidden" 
+                  #fileInput>
+                <button 
+                  (click)="fileInput.click()"
+                  class="w-full p-4 rounded-xl bg-gray-800/50 border-2 border-dashed border-gray-700 hover:border-blue-500 transition-colors">
+                  <svg class="w-8 h-8 mx-auto mb-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span class="text-gray-400">Agregar fotos</span>
+                </button>
+                
+                <!-- Preview de fotos -->
+                @if (selectedPhotos().length > 0) {
+                  <div class="grid grid-cols-2 gap-4 mt-4">
+                    @for (photo of selectedPhotos(); track $index) {
+                      <div class="relative">
+                        <img [src]="photo.preview" class="w-full h-32 object-cover rounded-xl">
+                        <button 
+                          (click)="removePhoto($index)"
+                          class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center text-white text-sm hover:bg-red-600">
+                          ✕
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Navigation -->
+      <div class="flex justify-between mt-8">
+        <button (click)="previousStep()" 
+                [class.invisible]="currentStep() === 0"
+                class="px-6 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 transition-colors">
+          Anterior
+        </button>
+        <button (click)="isLastStep() ? saveTraining() : nextStep()" 
+                class="px-6 py-3 rounded-xl bg-blue-500 hover:bg-blue-600 transition-colors">
+          {{isLastStep() ? 'Finalizar' : 'Siguiente'}}
+        </button>
+      </div>
+    </div>
+  </div>
+}
