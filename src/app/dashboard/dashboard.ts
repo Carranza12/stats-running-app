@@ -83,8 +83,12 @@ export class DashboardComponent {
   }
 
   handleTrainingSave(trainingData: any) {
-    console.log('Nuevo entrenamiento:', trainingData);
-    this.showTrainingModal.set(false);
+    console.log('Nuevo entrenamiento guardado:', trainingData);
+    // El modal se cerrará cuando el usuario haga clic en "Volver al inicio"
+  }
+
+  goToTrainingHistory() {
+    this.router.navigate(['/training-history']);
   }
 
   async logout() {

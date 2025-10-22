@@ -1,5 +1,7 @@
 .training-modal {
   animation: modalEnter 0.3s ease-out forwards;
+  touch-action: none;
+  overscroll-behavior: contain;
 }
 
 .training-modal.modal-exit {

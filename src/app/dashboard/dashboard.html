@@ -12,8 +12,8 @@
       <div class="flex items-center space-x-4">
         <img class="h-12 w-12 rounded-full object-cover" src="https://firebasestorage.googleapis.com/v0/b/entrenamientos-app.appspot.com/o/Screenshot%20from%202025-10-20%2021-22-56.png?alt=media&token=d035e5eb-5eec-4794-9e81-6791902cecdd" alt="Profile picture">
         <div>
-          <h1 class="text-xl font-bold">{{userName}}</h1>
-          <p class="text-gray-400">Corredor principiante</p>
+          <h1 class="text-xl font-semibold tracking-tight">{{userName}}</h1>
+          <p class="text-gray-400 text-sm font-medium">Corredor principiante</p>
         </div>
       </div>
       <button (click)="toggleSidebar()" class="text-gray-400 hover:text-white">
@@ -25,16 +25,16 @@
 
     <!-- Streak Section -->
     <div class="mb-6">
-      <h2 class="text-lg mb-2">¡Hola! ¿Listo para continuar tu racha?</h2>
-      <p class="text-gray-400 text-sm">{{userData.target.current}}KM de {{userData.target.goal}}KM objetivo</p>
+      <h2 class="text-lg font-semibold tracking-tight mb-2">¡Hola! ¿Listo para continuar tu racha?</h2>
+      <p class="text-gray-400 text-sm font-medium">{{userData.target.current}}KM de {{userData.target.goal}}KM objetivo</p>
     </div>
 
     <!-- Stats Grid -->
     <div class="grid grid-cols-2 gap-4">
       <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4">
-        <span class="text-gray-400 text-sm">Distancia Total</span>
+        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Distancia Total</span>
         <div class="flex items-end justify-between mt-1">
-          <span class="text-2xl font-bold">{{userData.stats.totalDistance}}km</span>
+          <span class="text-2xl font-bold tracking-tight">{{userData.stats.totalDistance}}km</span>
           <div class="flex items-center text-green-500">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
@@ -45,9 +45,9 @@
       </div>
       
       <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4">
-        <span class="text-gray-400 text-sm">Mejor Distancia</span>
+        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Mejor Distancia</span>
         <div class="flex items-end justify-between mt-1">
-          <span class="text-2xl font-bold">{{userData.stats.peakDistance}}km</span>
+          <span class="text-2xl font-bold tracking-tight">{{userData.stats.peakDistance}}km</span>
           <div class="flex items-center text-green-500">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
@@ -57,9 +57,9 @@
       </div>
 
       <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4">
-        <span class="text-gray-400 text-sm">Calorías</span>
+        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Calorías</span>
         <div class="flex items-end justify-between mt-1">
-          <span class="text-2xl font-bold">{{userData.stats.calories}}</span>
+          <span class="text-2xl font-bold tracking-tight">{{userData.stats.calories}}</span>
           <div class="flex items-center text-red-500">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
@@ -69,9 +69,9 @@
       </div>
 
       <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4">
-        <span class="text-gray-400 text-sm">Ritmo Cardíaco</span>
+        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Ritmo Cardíaco</span>
         <div class="flex items-end justify-between mt-1">
-          <span class="text-2xl font-bold">{{userData.stats.avgBPM}}</span>
+          <span class="text-2xl font-bold tracking-tight">{{userData.stats.avgBPM}}</span>
           <div class="flex items-center text-pink-500">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
@@ -85,7 +85,7 @@
 
   <!-- Running Events Section -->
   <section class="px-6 mt-6">
-    <h3 class="text-lg font-bold mb-4">Próximos Eventos</h3>
+    <h3 class="text-lg font-semibold tracking-tight mb-4">Próximos Eventos</h3>
 
     <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 flex items-start space-x-4">
       <div class="flex-shrink-0 w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center">
@@ -94,8 +94,8 @@
         </svg>
       </div>
       <div class="flex-1">
-        <h4 class="font-semibold">Entrenamiento Maratón</h4>
-        <p class="text-sm text-gray-400">Completar una carrera de 5K con ritmo promedio de 5'20"</p>
+        <h4 class="font-semibold tracking-tight">Entrenamiento Maratón</h4>
+        <p class="text-sm text-gray-400 font-medium">Completar una carrera de 5K con ritmo promedio de 5'20"</p>
         <div class="mt-2 flex items-center text-sm text-gray-400">
           <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -117,8 +117,8 @@
         </svg>
       </div>
       <div class="flex-1">
-        <h4 class="font-semibold">Carrera Grupal</h4>
-        <p class="text-sm text-gray-400">Únete a la comunidad local para una carrera social</p>
+        <h4 class="font-semibold tracking-tight">Carrera Grupal</h4>
+        <p class="text-sm text-gray-400 font-medium">Únete a la comunidad local para una carrera social</p>
         <div class="mt-2 flex items-center text-sm text-gray-400">
           <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -225,9 +225,9 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
       </button>
-      <button class="p-2 text-gray-500">
+      <button (click)="goToTrainingHistory()" class="p-2 text-gray-500 hover:text-blue-500 transition-colors">
         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
         </svg>
       </button>
       <div class="relative">
@@ -242,7 +242,7 @@
 
   <!-- Floating Action Button -->
   <button (click)="toggleTrainingModal()"
-          class="fixed bottom-6 right-6 w-14 h-14 bg-blue-500 rounded-full shadow-lg flex items-center justify-center hover:bg-blue-600 transition-colors">
+          class="fixed bottom-24 right-6 w-14 h-14 bg-blue-500 rounded-full shadow-lg flex items-center justify-center hover:bg-blue-600 transition-colors">
     <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
     </svg>
