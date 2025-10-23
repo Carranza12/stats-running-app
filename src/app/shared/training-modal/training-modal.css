@@ -2,6 +2,10 @@
   animation: modalEnter 0.3s ease-out forwards;
   touch-action: none;
   overscroll-behavior: contain;
+  /* Asegurar que el modal ocupe todo el espacio disponible en móviles */
+  height: 100vh;
+  height: 100dvh; /* Dynamic viewport height para móviles modernos */
+  height: -webkit-fill-available; /* Soporte para iOS Safari */
 }
 
 .training-modal.modal-exit {

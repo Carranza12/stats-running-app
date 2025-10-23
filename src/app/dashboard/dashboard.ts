@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { NgOptimizedImage } from '@angular/common';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
 import { TrainingModalComponent } from '../shared/training-modal/training-modal';
@@ -12,7 +11,7 @@ interface TrainingStep {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [NgOptimizedImage, TrainingModalComponent],
+  imports: [TrainingModalComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -89,6 +88,10 @@ export class DashboardComponent {
 
   goToTrainingHistory() {
     this.router.navigate(['/training-history']);
+  }
+
+  goToStats() {
+    this.router.navigate(['/my-stats']);
   }
 
   async logout() {

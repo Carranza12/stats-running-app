@@ -2,8 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom typography styles */
+/* Fix para viewport en móviles */
 @layer base {
+  html, body {
+    height: 100%;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow: auto;
+  }
+
+  /* Custom typography styles */
   body {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     font-weight: 400;
@@ -52,6 +60,35 @@
   .text-xs {
     letter-spacing: 0;
   }
+}
+
+/* Animaciones globales para componentes */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-enter {
+  animation: fadeInUp 0.4s ease-out forwards;
+}
+
+.page-enter-fast {
+  animation: fadeInUp 0.3s ease-out forwards;
 }
 
 @layer components {

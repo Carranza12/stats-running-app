@@ -4,6 +4,7 @@ import { RegisterComponent } from './register/register';
 import { DashboardComponent } from './dashboard/dashboard';
 import { TrainingHistoryComponent } from './training-history/training-history';
 import { authGuard } from './guards/auth.guard';
+import { Stats } from './stats/stats';
 
 export const routes: Routes = [
     { path: 'login', component: LoginComponent },
@@ -16,6 +17,11 @@ export const routes: Routes = [
     { 
         path: 'training-history', 
         component: TrainingHistoryComponent,
+        canActivate: [authGuard]
+    },
+     { 
+        path: 'my-stats', 
+        component: Stats,
         canActivate: [authGuard]
     },
     { path: '', redirectTo: '/login', pathMatch: 'full' }

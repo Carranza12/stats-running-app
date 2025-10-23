@@ -1,3 +1,9 @@
+/* Fix viewport para móviles - solo aplica cuando hay modales */
+:host {
+    display: block;
+    min-height: 100vh;
+}
+
 .stats-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
