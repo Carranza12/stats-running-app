@@ -24,5 +24,5 @@ export const routes: Routes = [
         component: Stats,
         canActivate: [authGuard]
     },
-    { path: '', redirectTo: '/login', pathMatch: 'full' }
+    { path: '', redirectTo: '/dashboard', pathMatch: 'full' }
 ];
