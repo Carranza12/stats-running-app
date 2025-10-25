@@ -5,6 +5,7 @@ import { DashboardComponent } from './dashboard/dashboard';
 import { TrainingHistoryComponent } from './training-history/training-history';
 import { authGuard } from './guards/auth.guard';
 import { Stats } from './stats/stats';
+import { ProfileComponent } from './profile/profile';
 
 export const routes: Routes = [
     { path: 'login', component: LoginComponent },
@@ -22,6 +23,11 @@ export const routes: Routes = [
      { 
         path: 'my-stats', 
         component: Stats,
+        canActivate: [authGuard]
+    },
+    { 
+        path: 'mi-perfil', 
+        component: ProfileComponent,
         canActivate: [authGuard]
     },
     { path: '', redirectTo: '/dashboard', pathMatch: 'full' }

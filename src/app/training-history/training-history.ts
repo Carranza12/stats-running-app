@@ -23,12 +23,30 @@ interface Training {
     totalMinutes: number;
   };
   effort: number;
+  averageHeartRate?: number;
+  totalPace?: string;
   warmup?: string;
+  warmupDistance?: number;
+  warmupTime?: number;
+  warmupHeartRate?: number;
   mainWork?: string;
+  laps?: TrainingLap[];
   cooldown?: string;
+  cooldownDistance?: number;
+  cooldownTime?: number;
+  cooldownHeartRate?: number;
   notes: string;
   photoUrls: string[];
-  createdAt: string;
+}
+
+interface TrainingLap {
+  id: string;
+  type: 'carrera' | 'descanso';
+  restType?: 'distancia' | 'tiempo'; // Solo para descansos
+  distanceKm?: number;
+  distanceMeters?: number;
+  time?: string;
+  heartRate?: number;
 }
 
 @Component({
@@ -52,6 +70,9 @@ export class TrainingHistoryComponent {
   expandedPhotoUrl = signal<string | null>(null);
   loadingPhotos = signal<Set<string>>(new Set());
   detailsLoading = signal(false);
+  showDeleteModal = signal(false);
+  trainingToDelete = signal<Training | null>(null);
+  selectedTrainingForOptions = signal<Training | null>(null);
   lastVisible: QueryDocumentSnapshot | null = null;
   readonly ITEMS_PER_PAGE = 3;
 
@@ -227,8 +248,19 @@ export class TrainingHistoryComponent {
     this.router.navigate(['/dashboard']);
   }
 
+  editTraining(training: Training) {
+    // Guardar el entrenamiento a editar en localStorage
+    localStorage.setItem('editTraining', JSON.stringify(training));
+    // Navegar al dashboard donde se abrirá el modal de edición
+    this.router.navigate(['/dashboard']);
+  }
+
   goToStats() {
     this.router.navigate(['/my-stats']);
+  }
+
+  goToProfile() {
+    this.router.navigate(['/mi-perfil']);
   }
 
   openTrainingDetail(training: Training) {
@@ -264,6 +296,65 @@ export class TrainingHistoryComponent {
 
   closePhotoFullscreen() {
     this.expandedPhotoUrl.set(null);
+  }
+
+  openDeleteModal(training: Training) {
+    this.trainingToDelete.set(training);
+    this.showDeleteModal.set(true);
+  }
+
+  closeDeleteModal() {
+    this.showDeleteModal.set(false);
+    this.trainingToDelete.set(null);
+  }
+
+  async deleteTraining() {
+    const training = this.trainingToDelete();
+    if (!training) return;
+
+    try {
+      // Importar deleteDoc y doc
+      const { deleteDoc, doc } = await import('@angular/fire/firestore');
+      
+      const trainingRef = doc(this.firestore, 'trainings', training.id);
+      await deleteDoc(trainingRef);
+
+      // Remover el entrenamiento de la lista local
+      this.trainings.update(current => current.filter(t => t.id !== training.id));
+      
+      // Reagrupar los entrenamientos
+      this.groupTrainings(this.trainings());
+
+      // Cerrar modales
+      this.closeDeleteModal();
+      this.closeTrainingDetail();
+      this.deselectTraining();
+
+    } catch (error) {
+      console.error('Error deleting training:', error);
+      // Aquí podrías mostrar un toast de error
+    }
+  }
+
+  // Selection functionality
+  toggleTrainingOptions(training: Training) {
+    if (this.isTrainingSelected(training)) {
+      this.deselectTraining();
+    } else {
+      this.selectTrainingForOptions(training);
+    }
+  }
+
+  selectTrainingForOptions(training: Training) {
+    this.selectedTrainingForOptions.set(training);
+  }
+
+  deselectTraining() {
+    this.selectedTrainingForOptions.set(null);
+  }
+
+  isTrainingSelected(training: Training): boolean {
+    return this.selectedTrainingForOptions()?.id === training.id;
   }
 
   onPhotoLoad(photoUrl: string) {
@@ -348,5 +439,62 @@ export class TrainingHistoryComponent {
     // Ejemplo: 11 km + 110 m = 11.11 km
     const totalKm = distance.kilometers + (distance.meters / 1000);
     return totalKm.toFixed(2);
+  }
+
+  calculateWarmupPace(training: Training): string {
+    if (!training.warmupDistance || training.warmupDistance <= 0 || !training.warmupTime || training.warmupTime <= 0) {
+      return '';
+    }
+    const paceMinutes = training.warmupTime / training.warmupDistance;
+    const minutes = Math.floor(paceMinutes);
+    const seconds = Math.round((paceMinutes - minutes) * 60);
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  }
+
+  calculateCooldownPace(training: Training): string {
+    if (!training.cooldownDistance || training.cooldownDistance <= 0 || !training.cooldownTime || training.cooldownTime <= 0) {
+      return '';
+    }
+    const paceMinutes = training.cooldownTime / training.cooldownDistance;
+    const minutes = Math.floor(paceMinutes);
+    const seconds = Math.round((paceMinutes - minutes) * 60);
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  }
+
+  // Helper function to convert H:MM:SS to total minutes
+  private timeStringToMinutes(timeString: string): number {
+    if (!timeString || !timeString.includes(':')) return 0;
+    const parts = timeString.split(':');
+    if (parts.length === 3) {
+      const hours = parseInt(parts[0]) || 0;
+      const minutes = parseInt(parts[1]) || 0;
+      const seconds = parseInt(parts[2]) || 0;
+      return hours * 60 + minutes + seconds / 60;
+    } else if (parts.length === 2) {
+      const minutes = parseInt(parts[0]) || 0;
+      const seconds = parseInt(parts[1]) || 0;
+      return minutes + seconds / 60;
+    }
+    return 0;
+  }
+
+  calculateLapPace(lap: TrainingLap): string {
+    // No calcular pace para descansos por tiempo
+    if (lap.type === 'descanso' && lap.restType === 'tiempo') {
+      return '';
+    }
+
+    const totalDistance = (lap.distanceKm || 0) + ((lap.distanceMeters || 0) / 1000);
+    if (totalDistance <= 0 || !lap.time || lap.time.trim() === '') {
+      return '';
+    }
+    const timeInMinutes = this.timeStringToMinutes(lap.time);
+    if (timeInMinutes <= 0) {
+      return '';
+    }
+    const paceMinutes = timeInMinutes / totalDistance;
+    const minutes = Math.floor(paceMinutes);
+    const seconds = Math.round((paceMinutes - minutes) * 60);
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   }
 }

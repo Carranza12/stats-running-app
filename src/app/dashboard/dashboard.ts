@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, OnInit, HostListener } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
 import { TrainingModalComponent } from '../shared/training-modal/training-modal';
+import { TrainingService } from '../services/training.service';
+import { Training } from '../services/training.service';
 
 interface TrainingStep {
   title: string;
@@ -16,28 +18,36 @@ interface TrainingStep {
   styleUrl: './dashboard.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class DashboardComponent {
+export class DashboardComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
+  private trainingService = inject(TrainingService);
   
   showSidebar = signal(false);
   showTrainingModal = signal(false);
+  showFabMenu = signal(false);
+  editTrainingData = signal<any>(null);
 
-  userName = 'Francisco Carranza';
+  userName = signal('Nuevo Usuario');
+  profilePhoto = signal<string>('');
+  runnerType = signal('Principiante');
+  weeklyGoal = signal(25);
   
-  userData = {
-    name: 'Francisco Carranza',
-    streak: '17 días corriendo seguidos',
+  // Datos dinámicos calculados desde entrenamientos
+  userData = signal({
+    streak: '0 días corriendo seguidos',
     target: {
-      current: 14.5,
+      current: 0,
       goal: 25,
-      percentage: 70
+      percentage: 0
     },
     stats: {
-      totalDistance: 14.5,
-      peakDistance: 24.5,
-      calories: 1132,
-      avgBPM: 220
+      totalDistance: 0,
+      peakDistance: 0,
+      totalTrainings: 0,
+      totalDuration: 0,
+      avgPace: 0,
+      avgDistance: 0
     },
     events: [
       {
@@ -51,7 +61,7 @@ export class DashboardComponent {
         type: 'primary'
       }
     ]
-  };
+  });
 
   toggleSidebar() {
     if (this.showSidebar()) {
@@ -73,8 +83,233 @@ export class DashboardComponent {
     }
   }
 
+  toggleFabMenu() {
+    if (this.showFabMenu()) {
+      // Agregar clase de salida para animación
+      const fabMenu = document.querySelector('.fab-menu');
+      if (fabMenu) {
+        fabMenu.classList.add('fab-menu-exit');
+        setTimeout(() => {
+          this.showFabMenu.set(false);
+        }, 300); // Tiempo de la animación de salida
+      }
+    } else {
+      this.showFabMenu.set(true);
+    }
+  }
+
+  openNewTraining() {
+    this.showFabMenu.set(false);
+    this.showTrainingModal.set(true);
+  }
+
+  openNewEvent() {
+    this.showFabMenu.set(false);
+    // TODO: Implementar modal de nuevo evento
+    console.log('Nuevo evento - funcionalidad por implementar');
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event) {
+    const target = event.target as HTMLElement;
+    const fabButton = target.closest('.fab-button');
+    const fabMenu = target.closest('.fab-menu');
+
+    // Cerrar menú si se hace click fuera del botón y del menú
+    if (!fabButton && !fabMenu && this.showFabMenu()) {
+      // Agregar clase de salida para animación
+      const menuElement = document.querySelector('.fab-menu');
+      if (menuElement) {
+        menuElement.classList.add('fab-menu-exit');
+        setTimeout(() => {
+          this.showFabMenu.set(false);
+        }, 300); // Tiempo de la animación de salida
+      }
+    }
+  }
+
   toggleTrainingModal() {
     this.showTrainingModal.update(v => !v);
+  }
+
+  ngOnInit() {
+    this.loadProfile();
+    this.loadTrainingStats();
+    
+    // Revisar si hay un entrenamiento para editar
+    const editData = localStorage.getItem('editTraining');
+    if (editData) {
+      try {
+        const training = JSON.parse(editData);
+        this.editTrainingData.set(training);
+        this.showTrainingModal.set(true);
+        localStorage.removeItem('editTraining'); // Limpiar después de usar
+      } catch (error) {
+        console.error('Error parsing edit training data:', error);
+      }
+    }
+  }
+
+  private async loadProfile() {
+    try {
+      const user = this.authService.currentUser();
+      if (user) {
+        const profileData = await this.authService.getProfile(user.uid);
+        this.userName.set(profileData['displayName'] ?? 'Nuevo Usuario');
+        this.profilePhoto.set(profileData['photoURL'] ?? '');
+        this.runnerType.set(this.getRunnerTypeLabel(profileData['runnerType'] ?? 'principiante'));
+        this.weeklyGoal.set(profileData['weeklyGoal'] ?? 25);
+      }
+    } catch (error) {
+      console.error('Error loading profile:', error);
+      // Mantener valores por defecto
+    }
+  }
+
+  private async loadTrainingStats() {
+    try {
+      const user = this.authService.currentUser();
+      if (user) {
+        // Obtener entrenamientos de los últimos 30 días para estadísticas
+        const endDate = new Date().toISOString().split('T')[0];
+        const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+        console.log('📊 DASHBOARD - Calculando estadísticas de los últimos 30 días');
+        console.log('Fecha inicio (30 días atrás):', startDate);
+        console.log('Fecha fin (hoy):', endDate);
+
+        const trainings = await this.trainingService.getWeeklyTrainings(user.uid, startDate, endDate).toPromise() || [];
+
+        console.log('🏃 Entrenamientos obtenidos para dashboard (últimos 30 días):', trainings.length);
+        console.log('Lista de entrenamientos:', trainings);
+
+        // Calcular estadísticas
+        const stats = this.calculateStats(trainings);
+        console.log('📈 Estadísticas calculadas para dashboard:', stats);
+
+        const streak = this.calculateStreak(trainings);
+        const target = this.calculateTarget(stats.totalDistance);
+
+        this.userData.set({
+          streak: `${streak} días corriendo seguidos`,
+          target: target,
+          stats: stats,
+          events: this.userData().events // Mantener eventos hardcodeados por ahora
+        });
+      }
+    } catch (error) {
+      console.error('Error loading training stats:', error);
+    }
+  }
+
+  private calculateStats(trainings: Training[]) {
+    console.log('🔢 Calculando estadísticas detalladas...');
+    console.log('Número de entrenamientos a procesar:', trainings.length);
+
+    if (trainings.length === 0) {
+      console.log('⚠️  No hay entrenamientos para calcular estadísticas');
+      return {
+        totalDistance: 0,
+        peakDistance: 0,
+        totalTrainings: 0,
+        totalDuration: 0,
+        avgPace: 0,
+        avgDistance: 0
+      };
+    }
+
+    console.log('📏 Calculando distancia total...');
+    const totalDistance = trainings.reduce((sum, t) => {
+      const distance = t.distance.total;
+      console.log(`   Entrenamiento ${t.date}: ${distance}km`);
+      return sum + distance;
+    }, 0);
+    console.log('✅ Distancia total calculada:', totalDistance, 'km');
+
+    const peakDistance = Math.max(...trainings.map(t => t.distance.total));
+    console.log('🏔️  Distancia máxima (peak):', peakDistance, 'km');
+
+    const totalTrainings = trainings.length;
+    console.log('🎯 Total de entrenamientos:', totalTrainings);
+
+    const totalDuration = trainings.reduce((sum, t) => sum + t.duration.totalMinutes, 0);
+    console.log('⏱️  Duración total:', totalDuration, 'minutos');
+
+    const avgDistance = totalDistance / totalTrainings;
+    console.log('📊 Distancia promedio por entrenamiento:', avgDistance, 'km');
+
+    const avgPace = totalDistance > 0 ? totalDuration / totalDistance : 0; // min/km
+    console.log('🏃 Ritmo promedio:', avgPace, 'min/km');
+
+    const finalStats = {
+      totalDistance: Math.round(totalDistance * 10) / 10, // 1 decimal
+      peakDistance: Math.round(peakDistance * 10) / 10,
+      totalTrainings,
+      totalDuration: Math.round(totalDuration),
+      avgPace: Math.round(avgPace * 10) / 10, // 1 decimal
+      avgDistance: Math.round(avgDistance * 10) / 10
+    };
+
+    console.log('📋 Estadísticas finales:', finalStats);
+    return finalStats;
+  }  private calculateStreak(trainings: Training[]): number {
+    if (trainings.length === 0) return 0;
+
+    // Ordenar por fecha descendente
+    const sortedTrainings = trainings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    
+    let streak = 0;
+    let currentDate = new Date();
+    currentDate.setHours(0, 0, 0, 0);
+
+    for (const training of sortedTrainings) {
+      const trainingDate = new Date(training.date);
+      trainingDate.setHours(0, 0, 0, 0);
+
+      if (trainingDate.getTime() === currentDate.getTime()) {
+        streak++;
+        currentDate.setDate(currentDate.getDate() - 1);
+      } else if (trainingDate.getTime() < currentDate.getTime()) {
+        // Si hay un día faltante, romper el streak
+        break;
+      }
+    }
+
+    return streak;
+  }
+
+  private getRunnerTypeLabel(type: string): string {
+    switch (type) {
+      case 'principiante': return 'Principiante';
+      case 'intermedio': return 'Intermedio';
+      case 'avanzado': return 'Avanzado';
+      default: return 'Principiante';
+    }
+  }
+
+  private calculateTarget(currentDistance: number) {
+    // Usar el objetivo semanal configurado por el usuario
+    const goal = this.weeklyGoal();
+    const percentage = Math.min(Math.round((currentDistance / goal) * 100), 100);
+    
+    return {
+      current: Math.round(currentDistance * 10) / 10,
+      goal: goal,
+      percentage: percentage
+    };
+  }
+
+  formatDuration(totalMinutes: number): string {
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = Math.round(totalMinutes % 60);
+    
+    if (hours > 0 && minutes > 0) {
+      return `${hours}h ${minutes}m`;
+    } else if (hours > 0) {
+      return `${hours}h`;
+    } else {
+      return `${minutes}m`;
+    }
   }
 
   closeTrainingModal() {
@@ -82,7 +317,9 @@ export class DashboardComponent {
   }
 
   handleTrainingSave(trainingData: any) {
-    console.log('Nuevo entrenamiento guardado:', trainingData);
+    console.log('Entrenamiento guardado:', trainingData);
+    // Limpiar datos de edición después de guardar
+    this.editTrainingData.set(null);
     // El modal se cerrará cuando el usuario haga clic en "Volver al inicio"
   }
 
@@ -92,6 +329,10 @@ export class DashboardComponent {
 
   goToStats() {
     this.router.navigate(['/my-stats']);
+  }
+
+  goToProfile() {
+    this.router.navigate(['/mi-perfil']);
   }
 
   async logout() {

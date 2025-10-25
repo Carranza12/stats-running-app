@@ -1,0 +1,259 @@
+import { ChangeDetectionStrategy, Component, inject, signal, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule, Router } from '@angular/router';
+import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
+import { AuthService } from '../services/auth.service';
+
+interface RunningGoal {
+  id: string;
+  label: string;
+}
+
+interface ProfileData {
+  displayName?: string;
+  goals?: string[];
+  runnerType?: string;
+  photoURL?: string;
+  email?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+  weeklyGoal?: number;
+  trainingZonesEnabled?: boolean;
+  dateOfBirth?: string; // Fecha de nacimiento en formato YYYY-MM-DD
+  maxHeartRate?: number;
+  trainingZones?: {
+    zone1: { min: number; max: number; name: string; description: string };
+    zone2: { min: number; max: number; name: string; description: string };
+    zone3: { min: number; max: number; name: string; description: string };
+    zone4: { min: number; max: number; name: string; description: string };
+    zone5: { min: number; max: number; name: string; description: string };
+  };
+}
+
+@Component({
+  selector: 'app-profile',
+  standalone: true,
+  imports: [CommonModule, RouterModule, ReactiveFormsModule],
+  templateUrl: './profile.html',
+  styleUrl: './profile.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class ProfileComponent implements OnInit {
+  private authService = inject(AuthService);
+  private router = inject(Router);
+
+  // Signals para estado
+  profilePhoto = signal<string>('');
+  isUploadingPhoto = signal(false);
+  displayNameControl = new FormControl('', [Validators.required]);
+  weeklyGoalControl = new FormControl(25, [Validators.required, Validators.min(1), Validators.max(200)]);
+  dateOfBirthControl = new FormControl<string>('', [Validators.required]);
+  goalsOptions: RunningGoal[] = [
+    { id: 'weekly-5k', label: 'Completar 5km semanales' },
+    { id: 'marathon', label: 'Completar un maratón' },
+    { id: 'improve-10k', label: 'Mejorar tiempo en 10km' },
+    { id: 'daily-run', label: 'Correr diariamente' },
+    { id: 'half-marathon', label: 'Completar medio maratón' }
+  ];
+  selectedGoal = signal<string>(''); // Solo un objetivo seleccionado
+  runnerType = signal<'principiante' | 'intermedio' | 'avanzado'>('principiante');
+  trainingZonesEnabled = signal<boolean>(false);
+  maxHeartRateControl = new FormControl<number | null>(null, [Validators.min(120), Validators.max(220)]);
+  trainingZones = signal<{
+    zone1: { min: number; max: number; name: string; description: string };
+    zone2: { min: number; max: number; name: string; description: string };
+    zone3: { min: number; max: number; name: string; description: string };
+    zone4: { min: number; max: number; name: string; description: string };
+    zone5: { min: number; max: number; name: string; description: string };
+  } | null>(null);
+  calculatedMaxHR = signal<number | null>(null); // FCM calculada de fecha de nacimiento
+  isSaving = signal(false);
+  saveError = signal<string>('');
+
+  ngOnInit() {
+    this.loadProfile();
+    // Calcular FCM cuando cambia la fecha de nacimiento
+    this.dateOfBirthControl.valueChanges.subscribe(dateOfBirth => {
+      if (dateOfBirth) {
+        const maxHR = this.calculateMaxHeartRateFromBirthDate(dateOfBirth);
+        this.calculatedMaxHR.set(maxHR);
+        this.calculateTrainingZones(maxHR);
+      } else {
+        this.calculatedMaxHR.set(null);
+        this.trainingZones.set(null);
+      }
+    });
+
+    // Calcular zonas cuando cambia la FCM manual (para compatibilidad)
+    this.maxHeartRateControl.valueChanges.subscribe(hr => {
+      if (hr && hr >= 120 && hr <= 220 && !this.calculatedMaxHR()) {
+        this.calculateTrainingZones(hr);
+      }
+    });
+  }
+
+  private calculateMaxHeartRateFromBirthDate(dateOfBirth: string): number {
+    const birthDate = new Date(dateOfBirth);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+
+    // Ajustar edad si el cumpleaños no ha pasado este año
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+
+    // Fórmula de frecuencia cardíaca máxima: 220 - edad
+    return 220 - age;
+  }
+
+  private calculateTrainingZones(maxHR: number) {
+    // Zonas basadas en la metodología de Jack Daniels
+    const zones = {
+      zone1: {
+        min: Math.round(maxHR * 0.50),
+        max: Math.round(maxHR * 0.60),
+        name: 'Zona 1 - Recuperación',
+        description: 'Calentamiento, enfriamiento y recuperación activa. Ritmo conversacional.'
+      },
+      zone2: {
+        min: Math.round(maxHR * 0.60) + 1,
+        max: Math.round(maxHR * 0.70),
+        name: 'Zona 2 - Aeróbica Ligera',
+        description: 'Desarrollo aeróbico sostenible. Entrenamientos largos y base aeróbica.'
+      },
+      zone3: {
+        min: Math.round(maxHR * 0.70) + 1,
+        max: Math.round(maxHR * 0.80),
+        name: 'Zona 3 - Aeróbica Moderada',
+        description: 'Mejora eficiencia aeróbica. Ritmo de maratón y entrenamientos tempo.'
+      },
+      zone4: {
+        min: Math.round(maxHR * 0.80) + 1,
+        max: Math.round(maxHR * 0.90),
+        name: 'Zona 4 - Umbral',
+        description: 'Mejora umbral anaeróbico. Entrenamientos intensos y series.'
+      },
+      zone5: {
+        min: Math.round(maxHR * 0.90) + 1,
+        max: maxHR,
+        name: 'Zona 5 - Máxima',
+        description: 'Capacidad anaeróbica máxima. Esfuerzos cortos e intensos.'
+      }
+    };
+    this.trainingZones.set(zones);
+  }
+
+  private async loadProfile() {
+    try {
+      const user = this.authService.currentUser();
+      if (user) {
+        const profileData: ProfileData = await this.authService.getProfile(user.uid);
+        this.displayNameControl.setValue(profileData.displayName ?? '');
+        this.profilePhoto.set(profileData.photoURL ?? '');
+        this.runnerType.set((profileData.runnerType as 'principiante' | 'intermedio' | 'avanzado') ?? 'principiante');
+        this.weeklyGoalControl.setValue(profileData.weeklyGoal ?? 25);
+        this.trainingZonesEnabled.set(profileData.trainingZonesEnabled ?? false);
+        this.dateOfBirthControl.setValue(profileData.dateOfBirth ?? '');
+
+        // Calcular FCM automáticamente si hay fecha de nacimiento
+        if (profileData.dateOfBirth) {
+          const maxHR = this.calculateMaxHeartRateFromBirthDate(profileData.dateOfBirth);
+          this.calculatedMaxHR.set(maxHR);
+          this.calculateTrainingZones(maxHR);
+        } else {
+          this.maxHeartRateControl.setValue(profileData.maxHeartRate ?? null);
+        }
+
+        // Set selected goal
+        if (profileData.goals && profileData.goals.length > 0) {
+          this.selectedGoal.set(profileData.goals[0]);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading profile:', error);
+    }
+  }
+
+  onPhotoSelected(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) {
+      this.uploadPhoto(file);
+    }
+  }
+
+  private async uploadPhoto(file: File) {
+    this.isUploadingPhoto.set(true);
+    try {
+      const user = this.authService.currentUser();
+      if (user) {
+        const downloadURL = await this.authService.uploadProfilePhoto(user.uid, file);
+        this.profilePhoto.set(downloadURL);
+      }
+    } catch (error) {
+      console.error('Error uploading photo:', error);
+      this.saveError.set('Error al subir la foto');
+    } finally {
+      this.isUploadingPhoto.set(false);
+    }
+  }
+
+  setGoal(goalId: string) {
+    this.selectedGoal.set(goalId);
+  }
+
+  async saveProfile() {
+    if (this.displayNameControl.invalid) {
+      this.saveError.set('El nombre es requerido');
+      return;
+    }
+
+    if (this.weeklyGoalControl.invalid) {
+      this.saveError.set('El objetivo semanal debe ser entre 1 y 200 km');
+      return;
+    }
+
+    if (this.trainingZonesEnabled() && this.dateOfBirthControl.invalid) {
+      this.saveError.set('La fecha de nacimiento es requerida para calcular las zonas de entrenamiento');
+      return;
+    }
+
+    this.isSaving.set(true);
+    this.saveError.set('');
+
+    try {
+      const user = this.authService.currentUser();
+      if (user) {
+        const profileData: Partial<ProfileData> = {
+          displayName: this.displayNameControl.value ?? undefined,
+          goals: this.selectedGoal() ? [this.selectedGoal()] : [],
+          runnerType: this.runnerType(),
+          photoURL: this.profilePhoto() || undefined,
+          weeklyGoal: this.weeklyGoalControl.value ?? 25,
+          trainingZonesEnabled: this.trainingZonesEnabled(),
+          dateOfBirth: this.dateOfBirthControl.value || undefined,
+          maxHeartRate: this.calculatedMaxHR() || this.maxHeartRateControl.value || undefined,
+          trainingZones: this.trainingZones() ?? undefined
+        };
+
+        // Remove undefined values
+        Object.keys(profileData).forEach(key => {
+          if (profileData[key as keyof ProfileData] === undefined) {
+            delete profileData[key as keyof ProfileData];
+          }
+        });
+
+        await this.authService.updateProfile(user.uid, profileData as any);
+        this.router.navigate(['/dashboard']);
+      }
+    } catch (error: any) {
+      this.saveError.set(error.message || 'Error al guardar el perfil');
+    } finally {
+      this.isSaving.set(false);
+    }
+  }
+
+  goBack() {
+    this.router.navigate(['/dashboard']);
+  }
+}

@@ -21,11 +21,29 @@ interface TrainingData {
   minutes: number;
   seconds: number;
   effort: number;
+  averageHeartRate?: number | null;
   warmup?: string;
+  warmupDistance?: number;
+  warmupTime?: number;
+  warmupHeartRate?: number;
   mainWork?: string;
+  laps?: TrainingLap[];
   cooldown?: string;
+  cooldownDistance?: number;
+  cooldownTime?: number;
+  cooldownHeartRate?: number;
   notes: string;
   photos: File[];
+}
+
+interface TrainingLap {
+  id: string;
+  type: 'carrera' | 'descanso';
+  restType?: 'distancia' | 'tiempo'; // Solo para descansos
+  distanceKm?: number;
+  distanceMeters?: number;
+  time?: string;
+  heartRate?: number;
 }
 
 @Component({
@@ -39,6 +57,7 @@ export class TrainingModalComponent {
   showModal = input<boolean>(false);
   onClose = output<void>();
   onSave = output<any>();
+  editData = input<any>(null);
 
   private firestore = inject(Firestore);
   private storage = inject(Storage);
@@ -51,6 +70,14 @@ export class TrainingModalComponent {
         document.body.style.overflow = 'hidden';
       } else {
         document.body.style.overflow = '';
+      }
+    });
+
+    // Efecto para cargar datos de edición
+    effect(() => {
+      const data = this.editData();
+      if (data) {
+        this.loadEditData(data);
       }
     });
   }
@@ -71,14 +98,25 @@ export class TrainingModalComponent {
     minutes: 0,
     seconds: 0,
     effort: 0,
+    averageHeartRate: null,
     warmup: '',
+    warmupDistance: undefined,
+    warmupTime: undefined,
+    warmupHeartRate: undefined,
     mainWork: '',
+    laps: [],
     cooldown: '',
+    cooldownDistance: undefined,
+    cooldownTime: undefined,
+    cooldownHeartRate: undefined,
     notes: '',
     photos: []
   });
 
   selectedPhotos = signal<{file: File, preview: string}[]>([]);
+  existingPhotos = signal<string[]>([]);
+  expandedPhoto = signal<string | null>(null);
+  showDeletePhotoConfirm = signal<{show: boolean, photoUrl: string, index: number}>({show: false, photoUrl: '', index: -1});
   
   trainingSteps: TrainingStep[] = [
     {
@@ -108,7 +146,151 @@ export class TrainingModalComponent {
     'Ejercicios de fuerza'
   ];
 
+  isEditing = computed(() => this.editData() !== null);
+
   isLastStep = computed(() => this.currentStep() === 2); // Step 2 is "Detalles", step 3 is success
+
+    // Computed paces
+  warmupPace = computed(() => {
+    const data = this.trainingData();
+    if (data.warmupDistance && data.warmupDistance > 0 && data.warmupTime && data.warmupTime > 0) {
+      const paceMinutes = data.warmupTime / data.warmupDistance;
+      const minutes = Math.floor(paceMinutes);
+      const seconds = Math.round((paceMinutes - minutes) * 60);
+      return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+    return '';
+  });
+
+  cooldownPace = computed(() => {
+    const data = this.trainingData();
+    if (data.cooldownDistance && data.cooldownDistance > 0 && data.cooldownTime && data.cooldownTime > 0) {
+      const paceMinutes = data.cooldownTime / data.cooldownDistance;
+      const minutes = Math.floor(paceMinutes);
+      const seconds = Math.round((paceMinutes - minutes) * 60);
+      return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+    return '';
+  });
+
+  // Helper function to convert H:MM:SS to total minutes
+  private timeStringToMinutes(timeString: string): number {
+    if (!timeString || !timeString.includes(':')) return 0;
+    const parts = timeString.split(':');
+    if (parts.length === 3) {
+      const hours = parseInt(parts[0]) || 0;
+      const minutes = parseInt(parts[1]) || 0;
+      const seconds = parseInt(parts[2]) || 0;
+      return hours * 60 + minutes + seconds / 60;
+    } else if (parts.length === 2) {
+      const minutes = parseInt(parts[0]) || 0;
+      const seconds = parseInt(parts[1]) || 0;
+      return minutes + seconds / 60;
+    }
+    return 0;
+  }
+
+  // Computed lap paces
+  getLapPace = (lap: TrainingLap) => {
+    // No calcular pace para descansos por tiempo
+    if (lap.type === 'descanso' && lap.restType === 'tiempo') {
+      return '';
+    }
+
+    const totalDistance = (lap.distanceKm || 0) + ((lap.distanceMeters || 0) / 1000);
+    if (totalDistance > 0 && lap.time && lap.time.trim() !== '') {
+      const timeInMinutes = this.timeStringToMinutes(lap.time);
+      if (timeInMinutes > 0) {
+        const paceMinutes = timeInMinutes / totalDistance;
+        const minutes = Math.floor(paceMinutes);
+        const seconds = Math.round((paceMinutes - minutes) * 60);
+        return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+      }
+    }
+    return '';
+  };
+
+  // Lap management methods
+  addLap() {
+    const newLap: TrainingLap = {
+      id: Date.now().toString(),
+      type: 'carrera',
+      distanceKm: undefined,
+      distanceMeters: undefined,
+      time: undefined,
+      heartRate: undefined
+    };
+    this.trainingData.update(data => ({
+      ...data,
+      laps: [...(data.laps || []), newLap]
+    }));
+  }
+
+  removeLap(lapId: string) {
+    this.trainingData.update(data => ({
+      ...data,
+      laps: (data.laps || []).filter(lap => lap.id !== lapId)
+    }));
+  }
+
+  updateLapType(lapId: string, type: 'carrera' | 'descanso') {
+    this.trainingData.update(data => ({
+      ...data,
+      laps: (data.laps || []).map(lap =>
+        lap.id === lapId ? { ...lap, type } : lap
+      )
+    }));
+  }
+
+  updateLapDistanceKm(lapId: string, distanceKm: number) {
+    this.trainingData.update(data => ({
+      ...data,
+      laps: (data.laps || []).map(lap =>
+        lap.id === lapId ? { ...lap, distanceKm } : lap
+      )
+    }));
+  }
+
+  updateLapDistanceMeters(lapId: string, distanceMeters: number) {
+    this.trainingData.update(data => ({
+      ...data,
+      laps: (data.laps || []).map(lap =>
+        lap.id === lapId ? { ...lap, distanceMeters } : lap
+      )
+    }));
+  }
+
+  updateLapTime(lapId: string, time: string) {
+    this.trainingData.update(data => ({
+      ...data,
+      laps: (data.laps || []).map(lap =>
+        lap.id === lapId ? { ...lap, time } : lap
+      )
+    }));
+  }
+
+  updateLapRestType(lapId: string, restType: 'distancia' | 'tiempo') {
+    this.trainingData.update(data => ({
+      ...data,
+      laps: (data.laps || []).map(lap =>
+        lap.id === lapId ? { ...lap, restType } : lap
+      )
+    }));
+  }
+
+  updateLapHeartRate(lapId: string, heartRate: number) {
+    this.trainingData.update(data => ({
+      ...data,
+      laps: (data.laps || []).map(lap =>
+        lap.id === lapId ? { ...lap, heartRate } : lap
+      )
+    }));
+  }
+
+  // TrackBy function for laps
+  trackByLapId(index: number, lap: TrainingLap): string {
+    return lap.id;
+  }
 
   // Validación de campos obligatorios por paso
   canProceedToNextStep = computed(() => {
@@ -219,13 +401,24 @@ export class TrainingModalComponent {
       minutes: 0,
       seconds: 0,
       effort: 0,
+      averageHeartRate: undefined,
       warmup: '',
+      warmupDistance: undefined,
+      warmupTime: undefined,
+      warmupHeartRate: undefined,
       mainWork: '',
+      laps: [],
       cooldown: '',
+      cooldownDistance: undefined,
+      cooldownTime: undefined,
+      cooldownHeartRate: undefined,
       notes: '',
       photos: []
     });
     this.selectedPhotos.set([]);
+    this.existingPhotos.set([]);
+    this.expandedPhoto.set(null);
+    this.showDeletePhotoConfirm.set({show: false, photoUrl: '', index: -1});
   }
 
   nextStep() {
@@ -286,6 +479,10 @@ export class TrainingModalComponent {
     this.trainingData.update(data => ({ ...data, effort }));
   }
 
+  updateAverageHeartRate(heartRate: number) {
+    this.trainingData.update(data => ({ ...data, averageHeartRate: heartRate }));
+  }
+
   updateWarmup(warmup: string) {
     this.trainingData.update(data => ({ ...data, warmup }));
   }
@@ -296,6 +493,30 @@ export class TrainingModalComponent {
 
   updateCooldown(cooldown: string) {
     this.trainingData.update(data => ({ ...data, cooldown }));
+  }
+
+  updateWarmupDistance(distance: number) {
+    this.trainingData.update(data => ({ ...data, warmupDistance: distance }));
+  }
+
+  updateWarmupTime(time: number) {
+    this.trainingData.update(data => ({ ...data, warmupTime: time }));
+  }
+
+  updateWarmupHeartRate(heartRate: number) {
+    this.trainingData.update(data => ({ ...data, warmupHeartRate: heartRate }));
+  }
+
+  updateCooldownDistance(distance: number) {
+    this.trainingData.update(data => ({ ...data, cooldownDistance: distance }));
+  }
+
+  updateCooldownTime(time: number) {
+    this.trainingData.update(data => ({ ...data, cooldownTime: time }));
+  }
+
+  updateCooldownHeartRate(heartRate: number) {
+    this.trainingData.update(data => ({ ...data, cooldownHeartRate: heartRate }));
   }
 
   updateNotes(notes: string) {
@@ -336,6 +557,29 @@ export class TrainingModalComponent {
     }));
   }
 
+  removeExistingPhoto(index: number) {
+    const photoUrl = this.existingPhotos()[index];
+    this.showDeletePhotoConfirm.set({show: true, photoUrl, index});
+  }
+
+  confirmRemoveExistingPhoto() {
+    const { index } = this.showDeletePhotoConfirm();
+    this.existingPhotos.update(photos => photos.filter((_, i) => i !== index));
+    this.closeDeletePhotoConfirm();
+  }
+
+  closeDeletePhotoConfirm() {
+    this.showDeletePhotoConfirm.set({show: false, photoUrl: '', index: -1});
+  }
+
+  expandPhoto(photoUrl: string) {
+    this.expandedPhoto.set(photoUrl);
+  }
+
+  closeExpandedPhoto() {
+    this.expandedPhoto.set(null);
+  }
+
   saveTraining() {
     if (!this.canProceedToNextStep()) {
       return;
@@ -362,50 +606,193 @@ export class TrainingModalComponent {
     if (!currentUser) {
       throw new Error('Usuario no autenticado');
     }
+
+    // Calcular el ritmo total de la sesión
+    const totalDistance = data.kilometers + (data.meters / 1000);
+    const totalMinutes = (data.hours * 60) + data.minutes + (data.seconds / 60);
+    const totalPace = totalDistance > 0 && totalMinutes > 0 ? totalMinutes / totalDistance : 0;
+    const paceMinutes = Math.floor(totalPace);
+    const paceSeconds = Math.round((totalPace - paceMinutes) * 60);
+    const totalPaceFormatted = totalPace > 0 ? `${paceMinutes}:${paceSeconds.toString().padStart(2, '0')}` : null;
+
+    // Calcular pulso promedio general
+    let averageHeartRate = null;
     
-    // Primero crear el documento en Firestore (sin las fotos)
+    // Solo calcular automáticamente para entrenamientos de pista
+    if (data.type === 'Entrenamiento de pista o de intensidad') {
+      const heartRates: number[] = [];
+      
+      if (data.warmupHeartRate) heartRates.push(data.warmupHeartRate);
+      if (data.cooldownHeartRate) heartRates.push(data.cooldownHeartRate);
+      
+      if (data.laps) {
+        data.laps.forEach(lap => {
+          if (lap.heartRate && lap.heartRate > 0) heartRates.push(lap.heartRate);
+        });
+      }
+      
+      if (heartRates.length > 0) {
+        averageHeartRate = Math.round(heartRates.reduce((sum, hr) => sum + hr, 0) / heartRates.length);
+      }
+    }
+    // Para otros tipos de entrenamiento, usar el valor manual del usuario
+    
+    // Crear o actualizar el documento en Firestore (sin las fotos)
     const trainingsCollection = collection(this.firestore, 'trainings');
-    const docRef = await addDoc(trainingsCollection, {
-      user_id: currentUser.uid,
-      date: data.date,
-      time: data.time,
-      type: data.type,
-      title: data.title,
-      distance: {
-        kilometers: data.kilometers,
-        meters: data.meters,
-        total: data.kilometers + (data.meters / 1000)
-      },
-      duration: {
-        hours: data.hours,
-        minutes: data.minutes,
-        seconds: data.seconds,
-        totalMinutes: (data.hours * 60) + data.minutes + (data.seconds / 60)
-      },
-      effort: data.effort,
-      warmup: data.warmup || null,
-      mainWork: data.mainWork || null,
-      cooldown: data.cooldown || null,
-      notes: data.notes,
-      photoUrls: [],
-      createdAt: new Date().toISOString()
-    });
+    let docRef;
+    
+    if (this.isEditing()) {
+      // Edición: actualizar documento existente
+      const editData = this.editData();
+      docRef = doc(this.firestore, 'trainings', editData.id);
+      await updateDoc(docRef, {
+        user_id: currentUser.uid,
+        date: data.date,
+        time: data.time,
+        type: data.type,
+        title: data.title,
+        distance: {
+          kilometers: data.kilometers,
+          meters: data.meters,
+          total: data.kilometers + (data.meters / 1000)
+        },
+        duration: {
+          hours: data.hours,
+          minutes: data.minutes,
+          seconds: data.seconds,
+          totalMinutes: (data.hours * 60) + data.minutes + (data.seconds / 60)
+        },
+        effort: data.effort,
+        averageHeartRate: data.type === 'Entrenamiento de pista o de intensidad' 
+          ? averageHeartRate 
+          : (data.averageHeartRate === null ? null : data.averageHeartRate),
+        totalPace: totalPaceFormatted,
+        warmup: data.warmup || null,
+        warmupDistance: data.warmupDistance || 0,
+        warmupTime: data.warmupTime || 0,
+        warmupHeartRate: data.warmupHeartRate || 0,
+        mainWork: data.mainWork || null,
+        laps: data.laps ? data.laps.map(lap => ({
+          id: lap.id,
+          type: lap.type,
+          ...(lap.type === 'descanso' && lap.restType && { restType: lap.restType }),
+          distanceKm: lap.distanceKm || 0,
+          distanceMeters: lap.distanceMeters || 0,
+          time: lap.time || '',
+          heartRate: lap.heartRate || 0
+        })) : null,
+        cooldown: data.cooldown || null,
+        cooldownDistance: data.cooldownDistance || 0,
+        cooldownTime: data.cooldownTime || 0,
+        cooldownHeartRate: data.cooldownHeartRate || 0,
+        notes: data.notes,
+        photoUrls: editData.photoUrls || [], // Mantener fotos existentes
+        updatedAt: new Date().toISOString()
+      });
+    } else {
+      // Creación: crear nuevo documento
+      docRef = await addDoc(trainingsCollection, {
+        user_id: currentUser.uid,
+        date: data.date,
+        time: data.time,
+        type: data.type,
+        title: data.title,
+        distance: {
+          kilometers: data.kilometers,
+          meters: data.meters,
+          total: data.kilometers + (data.meters / 1000)
+        },
+        duration: {
+          hours: data.hours,
+          minutes: data.minutes,
+          seconds: data.seconds,
+          totalMinutes: (data.hours * 60) + data.minutes + (data.seconds / 60)
+        },
+        effort: data.effort,
+        averageHeartRate: data.type === 'Entrenamiento de pista o de intensidad' 
+          ? averageHeartRate 
+          : (data.averageHeartRate === null ? null : data.averageHeartRate),
+        totalPace: totalPaceFormatted,
+        warmup: data.warmup || null,
+        warmupDistance: data.warmupDistance || 0,
+        warmupTime: data.warmupTime || 0,
+        warmupHeartRate: data.warmupHeartRate || 0,
+        mainWork: data.mainWork || null,
+        laps: data.laps ? data.laps.map(lap => ({
+          id: lap.id,
+          type: lap.type,
+          ...(lap.type === 'descanso' && lap.restType && { restType: lap.restType }),
+          distanceKm: lap.distanceKm || 0,
+          distanceMeters: lap.distanceMeters || 0,
+          time: lap.time || '',
+          heartRate: lap.heartRate || 0
+        })) : null,
+        cooldown: data.cooldown || null,
+        cooldownDistance: data.cooldownDistance || 0,
+        cooldownTime: data.cooldownTime || 0,
+        cooldownHeartRate: data.cooldownHeartRate || 0,
+        notes: data.notes,
+        photoUrls: [],
+        createdAt: new Date().toISOString()
+      });
+    }
 
     // Ahora subir las fotos usando el ID del documento
-    const photoUrls: string[] = [];
+    let finalPhotoUrls: string[] = [];
+    
+    if (this.isEditing()) {
+      // Para edición: mantener fotos existentes y agregar nuevas
+      finalPhotoUrls = [...this.existingPhotos()];
+    }
+    
     if (data.photos.length > 0) {
       for (const photo of data.photos) {
         // Path: trainings/{training_id}/{filename}
         const storageRef = ref(this.storage, `trainings/${docRef.id}/${photo.name}`);
         await uploadBytes(storageRef, photo);
         const url = await getDownloadURL(storageRef);
-        photoUrls.push(url);
+        finalPhotoUrls.push(url);
       }
-
-      // Actualizar el documento con las URLs de las fotos
-      await updateDoc(doc(this.firestore, 'trainings', docRef.id), {
-        photoUrls: photoUrls
-      });
     }
+
+    // Actualizar el documento con las URLs de las fotos
+    await updateDoc(doc(this.firestore, 'trainings', docRef.id), {
+      photoUrls: finalPhotoUrls
+    });
+  }
+
+  private loadEditData(data: any) {
+    // Cargar datos del entrenamiento a editar
+    this.trainingData.set({
+      date: data.date || '',
+      time: data.time || '',
+      type: data.type || '',
+      title: data.title || '',
+      kilometers: data.distance?.kilometers || 0,
+      meters: data.distance?.meters || 0,
+      hours: data.duration?.hours || 0,
+      minutes: data.duration?.minutes || 0,
+      seconds: data.duration?.seconds || 0,
+      effort: data.effort || 0,
+      averageHeartRate: data.averageHeartRate ?? null,
+      warmup: data.warmup || '',
+      warmupDistance: data.warmupDistance,
+      warmupTime: data.warmupTime,
+      warmupHeartRate: data.warmupHeartRate,
+      mainWork: data.mainWork || '',
+      laps: data.laps || [],
+      cooldown: data.cooldown || '',
+      cooldownDistance: data.cooldownDistance,
+      cooldownTime: data.cooldownTime,
+      cooldownHeartRate: data.cooldownHeartRate,
+      notes: data.notes || '',
+      photos: [] // Las fotos existentes se manejan por separado
+    });
+
+    // Cargar fotos existentes
+    this.existingPhotos.set(data.photoUrls || []);
+
+    // Resetear el paso actual para que empiece desde el principio
+    this.currentStep.set(0);
   }
 }

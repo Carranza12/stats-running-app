@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, User, authState } from '@angular/fire/auth';
-import { Firestore, doc, setDoc } from '@angular/fire/firestore';
+import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, User, authState, updateProfile as updateFirebaseProfile } from '@angular/fire/auth';
+import { Firestore, doc, setDoc, updateDoc, getDoc } from '@angular/fire/firestore';
+import { Storage, ref, uploadBytes, getDownloadURL } from '@angular/fire/storage';
 import { Observable, map } from 'rxjs';
 
 @Injectable({
@@ -9,6 +10,7 @@ import { Observable, map } from 'rxjs';
 export class AuthService {
   private auth = inject(Auth);
   private firestore = inject(Firestore);
+  private storage = inject(Storage);
 
   currentUser = signal<User | null>(null);
   readonly isAuthenticated$: Observable<boolean>;
@@ -57,6 +59,59 @@ export class AuthService {
       await signOut(this.auth);
     } catch (error: any) {
       throw this.handleAuthError(error);
+    }
+  }
+
+  async updateProfile(userId: string, data: { 
+    displayName?: string; 
+    goals?: string[]; 
+    runnerType?: string; 
+    photoURL?: string; 
+    weeklyGoal?: number;
+    trainingZonesEnabled?: boolean;
+    dateOfBirth?: string;
+    maxHeartRate?: number;
+    trainingZones?: any;
+  }) {
+    try {
+      const userRef = doc(this.firestore, 'users', userId);
+      await updateDoc(userRef, {
+        ...data,
+        updatedAt: new Date()
+      });
+
+      // Update Firebase Auth profile if displayName changed
+      if (data.displayName && this.currentUser()) {
+        await updateFirebaseProfile(this.currentUser()!, { displayName: data.displayName });
+      }
+    } catch (error: any) {
+      throw new Error('Error al actualizar el perfil');
+    }
+  }
+
+  async getProfile(userId: string) {
+    try {
+      const userRef = doc(this.firestore, 'users', userId);
+      const userSnap = await getDoc(userRef);
+      
+      if (userSnap.exists()) {
+        return userSnap.data();
+      } else {
+        throw new Error('Perfil no encontrado');
+      }
+    } catch (error: any) {
+      throw new Error('Error al cargar el perfil');
+    }
+  }
+
+  async uploadProfilePhoto(userId: string, file: File): Promise<string> {
+    try {
+      const storageRef = ref(this.storage, `profile-photos/${userId}`);
+      const snapshot = await uploadBytes(storageRef, file);
+      const downloadURL = await getDownloadURL(snapshot.ref);
+      return downloadURL;
+    } catch (error: any) {
+      throw new Error('Error al subir la foto de perfil');
     }
   }
 

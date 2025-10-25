@@ -1,0 +1,240 @@
+<div class="flex flex-col h-screen bg-black text-white page-enter">
+  <!-- Header -->
+  <header class="bg-gradient-to-b from-gray-900 to-gray-800 flex-shrink-0">
+    <div class="flex items-center justify-between p-6">
+      <button (click)="goBack()" class="text-gray-400 hover:text-white">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+      <h1 class="text-xl font-bold tracking-tight">Mi Perfil</h1>
+      <div class="w-6"></div>
+    </div>
+  </header>
+
+  <!-- Scrollable Content -->
+  <div class="flex-1 overflow-y-auto">
+    <div class="pb-24 p-6 space-y-6">
+      <!-- Photo Section -->
+      <section class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Foto de Perfil</h2>
+        <div class="flex flex-col items-center space-y-4">
+          <div class="relative">
+            @if (profilePhoto(); as photo) {
+              <img [src]="photo" alt="Profile" class="w-24 h-24 rounded-full object-cover border-2 border-blue-500">
+            } @else {
+              <div class="w-24 h-24 rounded-full bg-gray-600 flex items-center justify-center">
+                <svg class="w-12 h-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              </div>
+            }
+            @if (isUploadingPhoto()) {
+              <div class="absolute inset-0 bg-black bg-opacity-50 rounded-full flex items-center justify-center">
+                <svg class="animate-spin h-6 w-6 text-white" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              </div>
+            }
+          </div>
+          <label class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg cursor-pointer transition-colors">
+            <input type="file" accept="image/*" (change)="onPhotoSelected($event)" class="hidden">
+            Cambiar Foto
+          </label>
+        </div>
+      </section>
+
+      <!-- Name Section -->
+      <section class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Nombre</h2>
+        <input
+          [formControl]="displayNameControl"
+          type="text"
+          placeholder="Tu nombre"
+          class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+        >
+      </section>
+
+      <!-- Date of Birth Section -->
+      <section class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Fecha de Nacimiento</h2>
+        <input
+          [formControl]="dateOfBirthControl"
+          type="date"
+          class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"
+        >
+        <p class="text-sm text-gray-400 mt-2">Necesaria para calcular tu frecuencia cardíaca máxima automáticamente</p>
+      </section>
+
+      <!-- Goals Section -->
+      <section class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Objetivo de Running</h2>
+        <div class="space-y-3">
+          @for (goal of goalsOptions; track goal.id) {
+            <label class="flex items-center space-x-3 cursor-pointer group">
+              <input
+                type="radio"
+                [value]="goal.id"
+                [checked]="selectedGoal() === goal.id"
+                (change)="setGoal(goal.id)"
+                name="goal"
+                class="w-5 h-5 text-blue-500 bg-gray-700 border-gray-600 rounded-full focus:ring-blue-500 focus:ring-2 transition-all duration-200 group-hover:border-blue-400"
+              >
+              <span class="text-gray-300 group-hover:text-white transition-colors">{{ goal.label }}</span>
+            </label>
+          }
+        </div>
+      </section>
+
+      <!-- Runner Type Section -->
+      <section class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Tipo de Corredor</h2>
+        <select
+          [value]="runnerType()"
+          (change)="runnerType.set($any($event.target).value)"
+          class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"
+        >
+          <option value="principiante">Principiante</option>
+          <option value="intermedio">Intermedio</option>
+          <option value="avanzado">Avanzado</option>
+        </select>
+      </section>
+
+      <!-- Weekly Goal Section -->
+      <section class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Objetivo Semanal (KM)</h2>
+        <div class="relative">
+          <input
+            [formControl]="weeklyGoalControl"
+            type="number"
+            placeholder="25"
+            min="1"
+            max="200"
+            class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 pr-12"
+          >
+          <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">km</span>
+        </div>
+        <p class="text-sm text-gray-400 mt-2">Establece tu meta semanal de distancia en kilómetros</p>
+      </section>
+
+      <!-- Training Zones Section -->
+      <section class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Zonas de Entrenamiento</h2>
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex-1">
+            <label class="text-gray-300 font-medium">Configurar zonas de frecuencia cardíaca</label>
+            <p class="text-sm text-gray-400 mt-1">
+              Activa para configurar tus zonas de entrenamiento basadas en tu frecuencia cardíaca máxima
+            </p>
+          </div>
+          <div class="ml-4">
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                [checked]="trainingZonesEnabled()"
+                (change)="trainingZonesEnabled.set($any($event.target).checked)"
+                class="sr-only peer"
+              >
+              <div class="w-14 h-8 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-blue-500"></div>
+            </label>
+          </div>
+        </div>
+
+        @if (trainingZonesEnabled()) {
+          <div class="space-y-4 border-t border-gray-700 pt-4">
+            <!-- FCM Display -->
+            <div>
+              <label class="block text-sm font-medium text-gray-300 mb-2">
+                Frecuencia Cardíaca Máxima (FCM)
+              </label>
+              @if (calculatedMaxHR(); as maxHR) {
+                <div class="bg-gray-700 rounded-lg px-4 py-3 text-white">
+                  <span class="text-lg font-semibold">{{ maxHR }}</span>
+                  <span class="text-gray-400 text-sm ml-2">bpm</span>
+                </div>
+                <p class="text-xs text-gray-400 mt-1">
+                  Calculada automáticamente con tu fecha de nacimiento (220 - edad)
+                </p>
+              } @else {
+                <div class="bg-gray-700 rounded-lg px-4 py-3 text-gray-400">
+                  <span>Ingresa tu fecha de nacimiento para calcular tu FCM</span>
+                </div>
+              }
+            </div>
+
+            <!-- Training Zones Display -->
+            @if (trainingZones(); as zones) {
+              <div class="space-y-3">
+                <h3 class="text-sm font-medium text-gray-300">Tus Zonas de Entrenamiento (Jack Daniels)</h3>
+                <div class="grid gap-3">
+                  @for (zone of [zones.zone1, zones.zone2, zones.zone3, zones.zone4, zones.zone5]; track zone.name; let i = $index) {
+                    <div class="bg-gray-700/50 rounded-lg p-3 border border-gray-600 relative overflow-hidden"
+                         [class]="i === 0 ? 'border-blue-500/30 bg-blue-900/10' :
+                                 i === 1 ? 'border-green-500/30 bg-green-900/10' :
+                                 i === 2 ? 'border-yellow-500/30 bg-yellow-900/10' :
+                                 i === 3 ? 'border-orange-500/30 bg-orange-900/10' :
+                                 'border-red-500/30 bg-red-900/10'">
+                      <!-- Color accent bar -->
+                      <div class="absolute left-0 top-0 bottom-0 w-1"
+                           [class]="i === 0 ? 'bg-blue-500' :
+                                   i === 1 ? 'bg-green-500' :
+                                   i === 2 ? 'bg-yellow-500' :
+                                   i === 3 ? 'bg-orange-500' :
+                                   'bg-red-500'">
+                      </div>
+                      <div class="flex items-start mb-2 pl-2">
+                        <span class="text-sm font-medium text-white w-3/5">{{ zone.name }}</span>
+                        <div class="text-right w-2/5">
+                          <div class="text-lg font-bold"
+                               [class]="i === 0 ? 'text-blue-400' :
+                                       i === 1 ? 'text-green-400' :
+                                       i === 2 ? 'text-yellow-400' :
+                                       i === 3 ? 'text-orange-400' :
+                                       'text-red-400'">{{ zone.min }}-{{ zone.max }}</div>
+                          <div class="text-xs text-gray-400">bpm</div>
+                        </div>
+                      </div>
+                      <p class="text-xs text-gray-400 pl-2">{{ zone.description }}</p>
+                    </div>
+                  }
+                </div>
+                <div class="bg-blue-900/20 border border-blue-500/30 rounded-lg p-3 mt-4">
+                  <p class="text-xs text-blue-300">
+                    💡 <strong>Metodología Jack Daniels:</strong> Sistema probado científicamente para corredores. Las zonas se basan en porcentajes de tu FCM para optimizar entrenamientos y evitar sobreentrenamiento.
+                  </p>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Error Message -->
+      @if (saveError(); as error) {
+        <div class="bg-red-900 border border-red-700 rounded-lg p-4">
+          <p class="text-red-300">{{ error }}</p>
+        </div>
+      }
+
+      <!-- Save Button -->
+      <button
+        (click)="saveProfile()"
+        [disabled]="isSaving()"
+        class="w-full bg-blue-500 hover:bg-blue-600 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+      >
+        @if (isSaving()) {
+          <span class="flex items-center justify-center">
+            <svg class="animate-spin h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Guardando...
+          </span>
+        } @else {
+          Guardar Perfil
+        }
+      </button>
+    </div>
+  </div>
+</div>

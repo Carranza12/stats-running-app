@@ -54,23 +54,109 @@ circle {
 @keyframes modalEnter {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.95) translateY(-20px);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1) translateY(0);
   }
 }
 
 @keyframes modalExit {
   from {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1) translateY(0);
   }
   to {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.95) translateY(-20px);
   }
+}
+
+/* Animaciones del FAB */
+.fab-menu {
+  animation: fabMenuEnter 0.4s ease-out forwards;
+}
+
+.fab-menu-item {
+  animation: fabItemEnter 0.3s ease-out forwards;
+  opacity: 0;
+  transform: translateY(10px) scale(0.95);
+}
+
+.fab-menu-item:nth-child(1) {
+  animation-delay: 0.1s;
+}
+
+.fab-menu-item:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+@keyframes fabMenuEnter {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fabItemEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Animación de salida del FAB menu */
+.fab-menu.fab-menu-exit {
+  animation: fabMenuExit 0.3s ease-in forwards;
+}
+
+.fab-menu.fab-menu-exit .fab-menu-item {
+  animation: fabItemExit 0.2s ease-in forwards;
+}
+
+.fab-menu.fab-menu-exit .fab-menu-item:nth-child(1) {
+  animation-delay: 0.1s;
+}
+
+.fab-menu.fab-menu-exit .fab-menu-item:nth-child(2) {
+  animation-delay: 0s;
+}
+
+@keyframes fabMenuExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(20px) scale(0.9);
+  }
+}
+
+@keyframes fabItemExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+
+/* Estilos para el botón FAB */
+.fab-button svg {
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
 }
 
 .animate-reverse {

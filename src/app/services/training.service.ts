@@ -2,6 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { Firestore, collection, query, where, getDocs } from '@angular/fire/firestore';
 import { Observable, from } from 'rxjs';
 
+export interface LapData {
+  lapNumber: number;
+  distance: number; // in meters
+  time: string; // HH:MM:SS format
+  heartRate?: number; // average heart rate for this lap
+  pace?: number; // seconds per km
+}
+
 export interface Training {
   title: string;
   type: string;
@@ -26,6 +34,13 @@ export interface Training {
   createdAt: string;
   photoUrls: string[];
   user_id: string;
+  zone?: number; // 1-5 representing training zones (legacy)
+  
+  // Heart rate data for zone calculation
+  averageHeartRate?: number; // for regular trainings
+  warmupHeartRate?: number; // average HR during warmup
+  cooldownHeartRate?: number; // average HR during cooldown
+  laps?: LapData[]; // for track workouts with per-lap data
 }
 
 export interface ChartDataPoint {

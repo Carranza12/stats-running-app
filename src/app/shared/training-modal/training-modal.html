@@ -235,7 +235,7 @@
               @if (trainingData().type === 'Entrenamiento de pista o de intensidad') {
                 <!-- Calentamiento -->
                 <div>
-                  <label class="block text-xs font-medium mb-1.5">Calentamiento</label>
+                  <label class="block text-xs font-medium mb-1.5">Notas de calentamiento</label>
                   <textarea 
                     placeholder="Agrega los detalles de tu calentamiento (ejercicios, duración, intensidad...)" 
                     rows="2"
@@ -243,11 +243,207 @@
                     (input)="updateWarmup($any($event.target).value)"
                     class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
                   </textarea>
+                  
+                  <!-- Datos del calentamiento -->
+                  <label class="block text-xs font-medium mb-1.5 mt-3">Datos del calentamiento</label>
+                  <div class="grid grid-cols-4 gap-2">
+                    <div>
+                      <label class="block text-[10px] text-gray-400 mb-1">Distancia (km)</label>
+                      <input 
+                        type="number" 
+                        min="0"
+                        step="0.1"
+                        placeholder="0.0" 
+                        [value]="trainingData().warmupDistance || ''"
+                        (input)="updateWarmupDistance(+$any($event.target).value)"
+                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-gray-400 mb-1">Tiempo (min)</label>
+                      <input 
+                        type="number" 
+                        min="0"
+                        placeholder="0" 
+                        [value]="trainingData().warmupTime || ''"
+                        (input)="updateWarmupTime(+$any($event.target).value)"
+                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-gray-400 mb-1">Pulso (bpm)</label>
+                      <input 
+                        type="number" 
+                        min="60"
+                        max="220"
+                        placeholder="120" 
+                        [value]="trainingData().warmupHeartRate || ''"
+                        (input)="updateWarmupHeartRate(+$any($event.target).value)"
+                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-gray-400 mb-1">Ritmo (min/km)</label>
+                      <input 
+                        type="text" 
+                        readonly
+                        [value]="warmupPace()"
+                        placeholder="--:--"
+                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-700/50 border border-gray-600 text-gray-300 cursor-not-allowed">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Laps/Segmentos -->
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <label class="block text-xs font-medium">Laps/Segmentos</label>
+                    <button 
+                      type="button"
+                      (click)="addLap()"
+                      class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors flex items-center gap-1">
+                      <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                      </svg>
+                      Agregar Lap
+                    </button>
+                  </div>
+
+                  <!-- Lista de laps -->
+                  <div class="space-y-3" *ngIf="(trainingData().laps?.length || 0) > 0">
+                    <div 
+                      *ngFor="let lap of trainingData().laps; let i = index; trackBy: trackByLapId"
+                      class="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50">
+                      
+                      <!-- Header del lap -->
+                      <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs font-medium text-gray-400">Lap {{i + 1}}</span>
+                          <select 
+                            [value]="lap.type"
+                            (change)="updateLapType(lap.id, $any($event.target).value)"
+                            class="px-2 py-1 bg-gray-800/50 border border-gray-700 rounded text-xs">
+                            <option value="carrera">🏃 Carrera</option>
+                            <option value="descanso">⏸️ Descanso</option>
+                          </select>
+                        </div>
+                        <button 
+                          type="button"
+                          (click)="removeLap(lap.id)"
+                          class="text-red-400 hover:text-red-300 p-1">
+                          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Campos del lap -->
+                      <div class="grid grid-cols-2 gap-3">
+                        <!-- Tipo de descanso (solo para descansos) -->
+                        @if (lap.type === 'descanso') {
+                          <div class="col-span-2">
+                            <label class="block text-[10px] text-gray-400 mb-1">Tipo de descanso</label>
+                            <div class="flex gap-2">
+                              <label class="flex items-center">
+                                <input
+                                  type="radio"
+                                  name="restType-{{lap.id}}"
+                                  value="distancia"
+                                  [checked]="lap.restType === 'distancia' || !lap.restType"
+                                  (change)="updateLapRestType(lap.id, 'distancia')"
+                                  class="mr-1">
+                                <span class="text-xs">Por distancia</span>
+                              </label>
+                              <label class="flex items-center">
+                                <input
+                                  type="radio"
+                                  name="restType-{{lap.id}}"
+                                  value="tiempo"
+                                  [checked]="lap.restType === 'tiempo'"
+                                  (change)="updateLapRestType(lap.id, 'tiempo')"
+                                  class="mr-1">
+                                <span class="text-xs">Por tiempo</span>
+                              </label>
+                            </div>
+                          </div>
+                        }
+
+                        <!-- Primera fila: Distancia (para carreras o descansos por distancia) -->
+                        @if (lap.type === 'carrera' || (lap.type === 'descanso' && lap.restType !== 'tiempo')) {
+                          <div class="col-span-2">
+                            <label class="block text-[10px] text-gray-400 mb-1">Distancia</label>
+                            <div class="grid grid-cols-2 gap-2">
+                              <div>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  placeholder="0"
+                                  [value]="lap.distanceKm || ''"
+                                  (input)="updateLapDistanceKm(lap.id, +$any($event.target).value)"
+                                  class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                                <div class="text-center text-gray-400 text-[9px] mt-0.5">km</div>
+                              </div>
+                              <div>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="999"
+                                  step="1"
+                                  placeholder="0"
+                                  [value]="lap.distanceMeters || ''"
+                                  (input)="updateLapDistanceMeters(lap.id, +$any($event.target).value)"
+                                  class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                                <div class="text-center text-gray-400 text-[9px] mt-0.5">metros</div>
+                              </div>
+                            </div>
+                          </div>
+                        }
+
+                        <!-- Segunda fila: Tiempo y Pulso -->
+                        <div>
+                          <label class="block text-[10px] text-gray-400 mb-1">Tiempo (H:MM:SS)</label>
+                          <input
+                            type="text"
+                            placeholder="0:00:00"
+                            [value]="lap.time || ''"
+                            (input)="updateLapTime(lap.id, $any($event.target).value)"
+                            class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                          <label class="block text-[10px] text-gray-400 mb-1">Pulso (bpm)</label>
+                          <input
+                            type="number"
+                            min="60"
+                            max="220"
+                            placeholder="140"
+                            [value]="lap.heartRate || ''"
+                            (input)="updateLapHeartRate(lap.id, +$any($event.target).value)"
+                            class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                        </div>
+
+                        <!-- Tercera fila: Pace (solo para carreras o descansos con distancia) -->
+                        @if (lap.type === 'carrera' || (lap.type === 'descanso' && lap.restType !== 'tiempo')) {
+                          <div class="col-span-2">
+                            <label class="block text-[10px] text-gray-400 mb-1">Ritmo (min/km)</label>
+                            <input
+                              type="text"
+                              readonly
+                              [value]="getLapPace(lap)"
+                              placeholder="--:--"
+                              class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-700/50 border border-gray-600 text-gray-300 cursor-not-allowed">
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Mensaje cuando no hay laps -->
+                  <div *ngIf="(trainingData().laps?.length || 0) === 0" class="text-center py-4 text-gray-500 text-sm">
+                    No hay laps agregados. Haz clic en "Agregar Lap" para comenzar.
+                  </div>
                 </div>
 
                 <!-- Trabajo Principal -->
                 <div>
-                  <label class="block text-xs font-medium mb-1.5">Trabajo Principal</label>
+                  <label class="block text-xs font-medium mb-1.5">Notas de trabajo principal</label>
                   <textarea 
                     placeholder="Explica los detalles de tu entrenamiento: series, repeticiones, ritmo, cómo te sentiste, cuándo recuperaste..." 
                     rows="3"
@@ -259,7 +455,7 @@
 
                 <!-- Enfriamiento -->
                 <div>
-                  <label class="block text-xs font-medium mb-1.5">Enfriamiento</label>
+                  <label class="block text-xs font-medium mb-1.5">Notas de enfriamiento</label>
                   <textarea 
                     placeholder="Describe tu enfriamiento: trote suave, estiramientos, duración..." 
                     rows="2"
@@ -267,6 +463,52 @@
                     (input)="updateCooldown($any($event.target).value)"
                     class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
                   </textarea>
+                  
+                  <!-- Datos del enfriamiento -->
+                  <label class="block text-xs font-medium mb-1.5 mt-3">Datos del enfriamiento</label>
+                  <div class="grid grid-cols-4 gap-2">
+                    <div>
+                      <label class="block text-[10px] text-gray-400 mb-1">Distancia (km)</label>
+                      <input 
+                        type="number" 
+                        min="0"
+                        step="0.1"
+                        placeholder="0.0" 
+                        [value]="trainingData().cooldownDistance || ''"
+                        (input)="updateCooldownDistance(+$any($event.target).value)"
+                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-gray-400 mb-1">Tiempo (min)</label>
+                      <input 
+                        type="number" 
+                        min="0"
+                        placeholder="0" 
+                        [value]="trainingData().cooldownTime || ''"
+                        (input)="updateCooldownTime(+$any($event.target).value)"
+                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-gray-400 mb-1">Pulso (bpm)</label>
+                      <input 
+                        type="number" 
+                        min="60"
+                        max="220"
+                        placeholder="100" 
+                        [value]="trainingData().cooldownHeartRate || ''"
+                        (input)="updateCooldownHeartRate(+$any($event.target).value)"
+                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-gray-400 mb-1">Ritmo (min/km)</label>
+                      <input 
+                        type="text" 
+                        readonly
+                        [value]="cooldownPace()"
+                        placeholder="--:--"
+                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-700/50 border border-gray-600 text-gray-300 cursor-not-allowed">
+                    </div>
+                  </div>
                 </div>
               }
 
@@ -286,6 +528,22 @@
                   }
                 </div>
               </div>
+
+              <!-- Pulso promedio (solo para entrenamientos que no sean pista/intensidad) -->
+              @if (trainingData().type !== 'Entrenamiento de pista o de intensidad') {
+                <div>
+                  <label class="block text-xs font-medium mb-1.5">Pulso promedio (opcional)</label>
+                  <input 
+                    type="number" 
+                    min="60"
+                    max="220"
+                    placeholder="140" 
+                    [value]="trainingData().averageHeartRate || ''"
+                    (input)="updateAverageHeartRate(+$any($event.target).value)"
+                    class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-sm placeholder:text-xs">
+                  <div class="text-[10px] text-gray-400 mt-1">BPM (latidos por minuto)</div>
+                </div>
+              }
 
               <!-- Notas -->
               <div>
@@ -319,13 +577,31 @@
                 </button>
                 
                 <!-- Preview de fotos -->
-                @if (selectedPhotos().length > 0) {
+                @if (existingPhotos().length > 0 || selectedPhotos().length > 0) {
                   <div class="grid grid-cols-2 gap-3 mt-3">
+                    <!-- Fotos existentes -->
+                    @for (photoUrl of existingPhotos(); track $index) {
+                      <div class="relative">
+                        <img [src]="photoUrl" (click)="expandPhoto(photoUrl)" class="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity">
+                        <div class="absolute top-1 left-1 bg-blue-500 text-white text-xs px-1.5 py-0.5 rounded">
+                          Existente
+                        </div>
+                        <button 
+                          (click)="removeExistingPhoto($index); $event.stopPropagation()"
+                          class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white text-xs hover:bg-red-600">
+                          ✕
+                        </button>
+                      </div>
+                    }
+                    <!-- Fotos nuevas -->
                     @for (photo of selectedPhotos(); track $index) {
                       <div class="relative">
-                        <img [src]="photo.preview" class="w-full h-24 object-cover rounded-lg">
+                        <img [src]="photo.preview" (click)="expandPhoto(photo.preview)" class="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity">
+                        <div class="absolute top-1 left-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded">
+                          Nueva
+                        </div>
                         <button 
-                          (click)="removePhoto($index)"
+                          (click)="removePhoto($index); $event.stopPropagation()"
                           class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white text-xs hover:bg-red-600">
                           ✕
                         </button>
@@ -417,12 +693,12 @@
                 }
 
                 <!-- Photos Count -->
-                @if (selectedPhotos().length > 0) {
+                @if (existingPhotos().length > 0 || selectedPhotos().length > 0) {
                   <div class="flex items-center justify-center gap-1.5 text-xs text-gray-400">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    <span>{{selectedPhotos().length}} foto(s) adjuntada(s)</span>
+                    <span>{{existingPhotos().length + selectedPhotos().length}} foto(s) adjuntada(s)</span>
                   </div>
                 }
               </div>
@@ -460,10 +736,55 @@
               </svg>
               <span>Guardando...</span>
             } @else {
-              <span>{{isLastStep() ? 'Finalizar' : 'Siguiente'}}</span>
+              <span>{{isLastStep() ? (isEditing() ? 'Actualizar' : 'Finalizar') : 'Siguiente'}}</span>
             }
           </button>
         }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Photo Expansion Modal -->
+@if (expandedPhoto()) {
+  <div class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" (click)="closeExpandedPhoto()">
+    <div class="relative max-w-4xl max-h-full">
+      <img [src]="expandedPhoto()!" class="max-w-full max-h-full object-contain rounded-lg shadow-2xl">
+      <button 
+        (click)="closeExpandedPhoto(); $event.stopPropagation()"
+        class="absolute -top-4 -right-4 w-10 h-10 bg-red-600 hover:bg-red-700 rounded-full flex items-center justify-center text-white transition-all duration-200 shadow-lg hover:scale-110">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+}
+
+<!-- Delete Photo Confirmation Modal -->
+@if (showDeletePhotoConfirm().show) {
+  <div class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl">
+      <div class="text-center">
+        <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg class="w-8 h-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-white mb-2">¿Eliminar evidencia?</h3>
+        <p class="text-gray-400 text-sm mb-6">¿Estás seguro de que quieres quitar esta evidencia del entrenamiento? Esta acción no se puede deshacer.</p>
+        <div class="flex gap-3">
+          <button 
+            (click)="closeDeletePhotoConfirm()"
+            class="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors font-medium">
+            Cancelar
+          </button>
+          <button 
+            (click)="confirmRemoveExistingPhoto()"
+            class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors font-medium">
+            Eliminar
+          </button>
+        </div>
       </div>
     </div>
   </div>
