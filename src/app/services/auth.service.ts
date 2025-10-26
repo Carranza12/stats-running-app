@@ -3,6 +3,7 @@ import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signO
 import { Firestore, doc, setDoc, updateDoc, getDoc } from '@angular/fire/firestore';
 import { Storage, ref, uploadBytes, getDownloadURL } from '@angular/fire/storage';
 import { Observable, map } from 'rxjs';
+import { NetworkStatusService } from './network-status.service';
 
 @Injectable({
   providedIn: 'root'
@@ -11,6 +12,11 @@ export class AuthService {
   private auth = inject(Auth);
   private firestore = inject(Firestore);
   private storage = inject(Storage);
+  private networkStatus = inject(NetworkStatusService);
+
+  // Cache para perfil de usuario
+  private profileCache = new Map<string, { data: any, timestamp: number }>();
+  private readonly PROFILE_CACHE_DURATION = 10 * 60 * 1000; // 10 minutos
 
   currentUser = signal<User | null>(null);
   readonly isAuthenticated$: Observable<boolean>;
@@ -90,16 +96,47 @@ export class AuthService {
   }
 
   async getProfile(userId: string) {
+    // Verificar cache primero
+    const cached = this.profileCache.get(userId);
+    if (cached && (Date.now() - cached.timestamp) < this.PROFILE_CACHE_DURATION) {
+      return cached.data;
+    }
+
+    // Si está offline, retornar datos cacheados si existen
+    if (!this.networkStatus.isOnline) {
+      if (cached) {
+        return cached.data;
+      } else {
+        // Retornar perfil por defecto si no hay cache y está offline
+        return {
+          displayName: 'Usuario Offline',
+          photoURL: '',
+          runnerType: 'principiante',
+          weeklyGoal: 25
+        };
+      }
+    }
+
     try {
       const userRef = doc(this.firestore, 'users', userId);
       const userSnap = await getDoc(userRef);
-      
+
       if (userSnap.exists()) {
-        return userSnap.data();
+        const profileData = userSnap.data();
+        // Cachear los datos
+        this.profileCache.set(userId, {
+          data: profileData,
+          timestamp: Date.now()
+        });
+        return profileData;
       } else {
         throw new Error('Perfil no encontrado');
       }
     } catch (error: any) {
+      // Si hay error pero tenemos datos cacheados, usarlos
+      if (cached) {
+        return cached.data;
+      }
       throw new Error('Error al cargar el perfil');
     }
   }

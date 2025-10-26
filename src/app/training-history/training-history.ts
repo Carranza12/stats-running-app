@@ -3,41 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Firestore, collection, query, orderBy, limit, getDocs, startAfter, QueryDocumentSnapshot, where } from '@angular/fire/firestore';
 import { AuthService } from '../services/auth.service';
-
-interface Training {
-  id: string;
-  user_id: string;
-  date: string;
-  time: string;
-  type: string;
-  title: string;
-  distance: {
-    kilometers: number;
-    meters: number;
-    total: number;
-  };
-  duration: {
-    hours: number;
-    minutes: number;
-    seconds: number;
-    totalMinutes: number;
-  };
-  effort: number;
-  averageHeartRate?: number;
-  totalPace?: string;
-  warmup?: string;
-  warmupDistance?: number;
-  warmupTime?: number;
-  warmupHeartRate?: number;
-  mainWork?: string;
-  laps?: TrainingLap[];
-  cooldown?: string;
-  cooldownDistance?: number;
-  cooldownTime?: number;
-  cooldownHeartRate?: number;
-  notes: string;
-  photoUrls: string[];
-}
+import { TrainingService, Training } from '../services/training.service';
 
 interface TrainingLap {
   id: string;
@@ -47,6 +13,10 @@ interface TrainingLap {
   distanceMeters?: number;
   time?: string;
   heartRate?: number;
+}
+
+interface TrainingWithLaps extends Omit<Training, 'laps'> {
+  laps?: TrainingLap[];
 }
 
 @Component({
@@ -60,13 +30,14 @@ export class TrainingHistoryComponent {
   private firestore = inject(Firestore);
   private router = inject(Router);
   private authService = inject(AuthService);
+  private trainingService = inject(TrainingService);
 
   trainings = signal<Training[]>([]);
   groupedTrainings = signal<Map<string, Training[]>>(new Map());
   isLoading = signal(true);
   isLoadingMore = signal(false);
   hasMore = signal(true);
-  selectedTraining = signal<Training | null>(null);
+  selectedTraining = signal<TrainingWithLaps | null>(null);
   expandedPhotoUrl = signal<string | null>(null);
   loadingPhotos = signal<Set<string>>(new Set());
   detailsLoading = signal(false);
@@ -84,7 +55,7 @@ export class TrainingHistoryComponent {
     try {
       this.isLoading.set(true);
       const currentUser = this.authService.currentUser();
-      
+
       if (!currentUser) {
         console.error('Usuario no autenticado');
         this.trainings.set([]);
@@ -92,39 +63,26 @@ export class TrainingHistoryComponent {
         return;
       }
 
-      const trainingsCollection = collection(this.firestore, 'trainings');
-      const q = query(
-        trainingsCollection,
-        where('user_id', '==', currentUser.uid),
-        orderBy('date', 'desc'),
-        limit(this.ITEMS_PER_PAGE)
-      );
-      const querySnapshot = await getDocs(q);
-      
-      if (querySnapshot.empty) {
-        this.hasMore.set(false);
-        this.trainings.set([]);
-        return;
-      }
-
-      const trainingsData: Training[] = [];
-      querySnapshot.forEach((doc) => {
-        trainingsData.push({
-          id: doc.id,
-          ...doc.data()
-        } as Training);
-      });
-      
-      // Guardar el último documento para paginación
-      this.lastVisible = querySnapshot.docs[querySnapshot.docs.length - 1];
-      this.hasMore.set(querySnapshot.docs.length === this.ITEMS_PER_PAGE);
-      
-      this.trainings.set(trainingsData);
-      this.groupTrainings(trainingsData);
+      // Usar el servicio con cache inteligente
+      this.trainingService.getUserTrainingsPaginated(currentUser.uid, this.ITEMS_PER_PAGE)
+        .subscribe({
+          next: (result) => {
+            this.trainings.set(result.trainings);
+            this.hasMore.set(result.hasMore);
+            this.lastVisible = result.lastDoc || null;
+            this.groupTrainings(result.trainings);
+          },
+          error: (error) => {
+            console.error('Error loading trainings:', error);
+            this.hasMore.set(false);
+          },
+          complete: () => {
+            this.isLoading.set(false);
+          }
+        });
     } catch (error) {
       console.error('Error loading trainings:', error);
       this.hasMore.set(false);
-    } finally {
       this.isLoading.set(false);
     }
   }
@@ -264,7 +222,20 @@ export class TrainingHistoryComponent {
   }
 
   openTrainingDetail(training: Training) {
-    this.selectedTraining.set(training);
+    // Transform LapData[] to TrainingLap[] for UI compatibility
+    const transformedTraining = {
+      ...training,
+      laps: training.laps?.map((lap, index) => ({
+        id: `lap-${index + 1}`,
+        type: 'carrera' as const, // Default to 'carrera' since LapData doesn't have type
+        distanceKm: Math.floor(lap.distance / 1000),
+        distanceMeters: lap.distance % 1000,
+        time: lap.time,
+        heartRate: lap.heartRate
+      })) || []
+    };
+    
+    this.selectedTraining.set(transformedTraining);
     // Marcar todas las fotos como cargando y mostrar loading general
     if (training.photoUrls && training.photoUrls.length > 0) {
       const loadingSet = new Set(training.photoUrls);
@@ -310,18 +281,23 @@ export class TrainingHistoryComponent {
 
   async deleteTraining() {
     const training = this.trainingToDelete();
-    if (!training) return;
+    const currentUser = this.authService.currentUser();
+
+    if (!training || !training.id || !currentUser) return;
 
     try {
       // Importar deleteDoc y doc
       const { deleteDoc, doc } = await import('@angular/fire/firestore');
-      
+
       const trainingRef = doc(this.firestore, 'trainings', training.id);
       await deleteDoc(trainingRef);
 
       // Remover el entrenamiento de la lista local
       this.trainings.update(current => current.filter(t => t.id !== training.id));
-      
+
+      // Invalidar cache después de eliminar
+      this.trainingService.invalidateCache(currentUser.uid, 'paginated_trainings');
+
       // Reagrupar los entrenamientos
       this.groupTrainings(this.trainings());
 
@@ -412,7 +388,7 @@ export class TrainingHistoryComponent {
     return parts.join(' ') || '0s';
   }
 
-  calculatePace(training: Training): string {
+  calculatePace(training: Training | TrainingWithLaps): string {
     // Solo calcular pace si hay distancia
     if (!training.distance || training.distance.total === 0) {
       return 'N/A';
@@ -441,7 +417,7 @@ export class TrainingHistoryComponent {
     return totalKm.toFixed(2);
   }
 
-  calculateWarmupPace(training: Training): string {
+  calculateWarmupPace(training: Training | TrainingWithLaps): string {
     if (!training.warmupDistance || training.warmupDistance <= 0 || !training.warmupTime || training.warmupTime <= 0) {
       return '';
     }
@@ -451,7 +427,7 @@ export class TrainingHistoryComponent {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   }
 
-  calculateCooldownPace(training: Training): string {
+  calculateCooldownPace(training: Training | TrainingWithLaps): string {
     if (!training.cooldownDistance || training.cooldownDistance <= 0 || !training.cooldownTime || training.cooldownTime <= 0) {
       return '';
     }

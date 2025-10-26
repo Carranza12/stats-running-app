@@ -1,8 +1,8 @@
 @if (showModal()) {
-  <div class="fixed inset-0 z-50 bg-black training-modal overflow-hidden">
-    <div class="h-full flex flex-col">
+  <div class="fixed inset-0 z-[60] bg-black training-modal overflow-hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-md md:max-w-lg lg:max-w-2xl xl:max-w-3xl bg-black rounded-2xl max-h-[90vh] overflow-hidden flex flex-col">
       <!-- Header - Fixed -->
-      <div class="flex-shrink-0 flex justify-between items-center px-6 pt-3 pb-2">
+      <div class="flex-shrink-0 flex justify-between items-center px-4 md:px-6 pt-3 pb-2">
         <h2 class="text-lg font-bold tracking-tight">
           @if (currentStep() === 3) {
             ✅ Entrenamiento Guardado
@@ -19,7 +19,7 @@
       
       <!-- Step Progress - Fixed -->
       @if (currentStep() !== 3) {
-        <div class="flex-shrink-0 px-6 pb-2">
+        <div class="flex-shrink-0 px-4 md:px-6 pb-2">
           <!-- Step indicators -->
           <div class="flex items-center justify-between mb-2">
             @for (step of trainingSteps.slice(0, 3); track step; let i = $index) {
@@ -64,7 +64,7 @@
       }
 
       <!-- Scrollable Step Content -->
-      <div class="flex-1 overflow-y-auto px-6">
+      <div class="flex-1 overflow-y-auto px-4 md:px-6">
         <div class="flex flex-col pb-4">
           @if (currentStep() !== 3) {
             <h3 class="text-base font-bold tracking-tight mb-1">{{trainingSteps[currentStep()].title}}</h3>
@@ -709,7 +709,7 @@
       </div>
 
       <!-- Navigation - Fixed at bottom -->
-      <div class="flex-shrink-0 flex justify-between px-6 py-2.5 border-t border-gray-800">
+      <div class="flex-shrink-0 flex justify-between px-4 md:px-6 py-2.5 border-t border-gray-800">
         @if (currentStep() === 3) {
           <!-- Success step - show only "Volver al inicio" button -->
           <button 
@@ -747,7 +747,7 @@
 
 <!-- Photo Expansion Modal -->
 @if (expandedPhoto()) {
-  <div class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" (click)="closeExpandedPhoto()">
+  <div class="fixed inset-0 z-[60] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" (click)="closeExpandedPhoto()">
     <div class="relative max-w-4xl max-h-full">
       <img [src]="expandedPhoto()!" class="max-w-full max-h-full object-contain rounded-lg shadow-2xl">
       <button 
@@ -763,7 +763,7 @@
 
 <!-- Delete Photo Confirmation Modal -->
 @if (showDeletePhotoConfirm().show) {
-  <div class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="fixed inset-0 z-[60] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-gray-800 rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl">
       <div class="text-center">
         <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">

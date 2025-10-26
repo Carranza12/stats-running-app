@@ -1,0 +1,41 @@
+aside {
+  height: 100vh;
+  z-index: 50;
+  position: relative;
+}
+
+/* Asegurar que los botones sean clickeables */
+aside button {
+  cursor: pointer;
+  position: relative;
+  z-index: 51;
+}
+
+/* Animaciones para sidebar mobile */
+.sidebar-enter {
+  animation: slideInRight 0.3s ease-out forwards;
+}
+
+.sidebar-backdrop-enter {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

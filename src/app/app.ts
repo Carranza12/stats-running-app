@@ -1,9 +1,12 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { PwaInstallPromptComponent } from './shared/pwa-install-prompt/pwa-install-prompt.component';
+import { PwaUpdatePromptComponent } from './shared/pwa-update-prompt/pwa-update-prompt.component';
+import { OfflineBannerComponent } from './shared/offline-banner/offline-banner';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, PwaInstallPromptComponent, PwaUpdatePromptComponent, OfflineBannerComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })

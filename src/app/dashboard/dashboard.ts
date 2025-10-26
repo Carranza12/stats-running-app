@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal, OnInit, HostListener } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
 import { TrainingModalComponent } from '../shared/training-modal/training-modal';
+import { Sidebar } from '../shared/sidebar/sidebar';
 import { TrainingService } from '../services/training.service';
+import { NetworkStatusService } from '../services/network-status.service';
 import { Training } from '../services/training.service';
 
 interface TrainingStep {
@@ -13,7 +16,7 @@ interface TrainingStep {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [TrainingModalComponent],
+  imports: [CommonModule, TrainingModalComponent, Sidebar],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -22,16 +25,28 @@ export class DashboardComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
   private trainingService = inject(TrainingService);
+  private networkStatus = inject(NetworkStatusService);
   
   showSidebar = signal(false);
   showTrainingModal = signal(false);
   showFabMenu = signal(false);
   editTrainingData = signal<any>(null);
 
+  private isDesktop(): boolean {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 768; // md breakpoint
+    }
+    return false;
+  }
+
   userName = signal('Nuevo Usuario');
   profilePhoto = signal<string>('');
   runnerType = signal('Principiante');
   weeklyGoal = signal(25);
+  
+  // Estado de datos
+  isOffline = signal<boolean>(false);
+  dataFromCache = signal<boolean>(false);
   
   // Datos dinámicos calculados desde entrenamientos
   userData = signal({
@@ -106,7 +121,6 @@ export class DashboardComponent implements OnInit {
   openNewEvent() {
     this.showFabMenu.set(false);
     // TODO: Implementar modal de nuevo evento
-    console.log('Nuevo evento - funcionalidad por implementar');
   }
 
   @HostListener('document:click', ['$event'])
@@ -133,6 +147,11 @@ export class DashboardComponent implements OnInit {
   }
 
   ngOnInit() {
+    // Suscribirse al estado de conexión
+    this.networkStatus.online$.subscribe(isOnline => {
+      this.isOffline.set(!isOnline);
+    });
+
     this.loadProfile();
     this.loadTrainingStats();
     
@@ -174,18 +193,38 @@ export class DashboardComponent implements OnInit {
         const endDate = new Date().toISOString().split('T')[0];
         const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-        console.log('📊 DASHBOARD - Calculando estadísticas de los últimos 30 días');
-        console.log('Fecha inicio (30 días atrás):', startDate);
-        console.log('Fecha fin (hoy):', endDate);
-
         const trainings = await this.trainingService.getWeeklyTrainings(user.uid, startDate, endDate).toPromise() || [];
 
-        console.log('🏃 Entrenamientos obtenidos para dashboard (últimos 30 días):', trainings.length);
-        console.log('Lista de entrenamientos:', trainings);
+        // Determinar si los datos vienen de cache
+        // Si está offline, cualquier dato que tengamos viene de cache
+        // Si está online pero tenemos datos inmediatamente, probablemente vienen de cache
+        const isFromCache = !this.networkStatus.isOnline || (trainings.length > 0 && this.networkStatus.isOnline);
+        this.dataFromCache.set(isFromCache);
+
+        // Si está offline y no hay datos cacheados, mostrar mensaje especial
+        if (!this.networkStatus.isOnline && trainings.length === 0) {
+          this.userData.set({
+            streak: 'Sin datos disponibles offline',
+            target: {
+              current: 0,
+              goal: this.weeklyGoal(),
+              percentage: 0
+            },
+            stats: {
+              totalDistance: 0,
+              peakDistance: 0,
+              totalTrainings: 0,
+              totalDuration: 0,
+              avgPace: 0,
+              avgDistance: 0
+            },
+            events: this.userData().events
+          });
+          return;
+        }
 
         // Calcular estadísticas
         const stats = this.calculateStats(trainings);
-        console.log('📈 Estadísticas calculadas para dashboard:', stats);
 
         const streak = this.calculateStreak(trainings);
         const target = this.calculateTarget(stats.totalDistance);
@@ -199,15 +238,13 @@ export class DashboardComponent implements OnInit {
       }
     } catch (error) {
       console.error('Error loading training stats:', error);
+      // En caso de error, marcar como datos de cache si estamos offline
+      this.dataFromCache.set(!this.networkStatus.isOnline);
     }
   }
 
   private calculateStats(trainings: Training[]) {
-    console.log('🔢 Calculando estadísticas detalladas...');
-    console.log('Número de entrenamientos a procesar:', trainings.length);
-
     if (trainings.length === 0) {
-      console.log('⚠️  No hay entrenamientos para calcular estadísticas');
       return {
         totalDistance: 0,
         peakDistance: 0,
@@ -218,28 +255,16 @@ export class DashboardComponent implements OnInit {
       };
     }
 
-    console.log('📏 Calculando distancia total...');
     const totalDistance = trainings.reduce((sum, t) => {
       const distance = t.distance.total;
-      console.log(`   Entrenamiento ${t.date}: ${distance}km`);
       return sum + distance;
     }, 0);
-    console.log('✅ Distancia total calculada:', totalDistance, 'km');
 
     const peakDistance = Math.max(...trainings.map(t => t.distance.total));
-    console.log('🏔️  Distancia máxima (peak):', peakDistance, 'km');
-
     const totalTrainings = trainings.length;
-    console.log('🎯 Total de entrenamientos:', totalTrainings);
-
     const totalDuration = trainings.reduce((sum, t) => sum + t.duration.totalMinutes, 0);
-    console.log('⏱️  Duración total:', totalDuration, 'minutos');
-
     const avgDistance = totalDistance / totalTrainings;
-    console.log('📊 Distancia promedio por entrenamiento:', avgDistance, 'km');
-
     const avgPace = totalDistance > 0 ? totalDuration / totalDistance : 0; // min/km
-    console.log('🏃 Ritmo promedio:', avgPace, 'min/km');
 
     const finalStats = {
       totalDistance: Math.round(totalDistance * 10) / 10, // 1 decimal
@@ -250,7 +275,6 @@ export class DashboardComponent implements OnInit {
       avgDistance: Math.round(avgDistance * 10) / 10
     };
 
-    console.log('📋 Estadísticas finales:', finalStats);
     return finalStats;
   }  private calculateStreak(trainings: Training[]): number {
     if (trainings.length === 0) return 0;
@@ -317,7 +341,6 @@ export class DashboardComponent implements OnInit {
   }
 
   handleTrainingSave(trainingData: any) {
-    console.log('Entrenamiento guardado:', trainingData);
     // Limpiar datos de edición después de guardar
     this.editTrainingData.set(null);
     // El modal se cerrará cuando el usuario haga clic en "Volver al inicio"

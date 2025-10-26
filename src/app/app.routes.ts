@@ -6,29 +6,31 @@ import { TrainingHistoryComponent } from './training-history/training-history';
 import { authGuard } from './guards/auth.guard';
 import { Stats } from './stats/stats';
 import { ProfileComponent } from './profile/profile';
+import { OfflineComponent } from './offline/offline';
 
 export const routes: Routes = [
     { path: 'login', component: LoginComponent },
     { path: 'register', component: RegisterComponent },
-    { 
-        path: 'dashboard', 
+    {
+        path: 'dashboard',
         component: DashboardComponent,
         canActivate: [authGuard]
     },
-    { 
-        path: 'training-history', 
+    {
+        path: 'training-history',
         component: TrainingHistoryComponent,
         canActivate: [authGuard]
     },
-     { 
-        path: 'my-stats', 
+     {
+        path: 'my-stats',
         component: Stats,
         canActivate: [authGuard]
     },
-    { 
-        path: 'mi-perfil', 
+    {
+        path: 'mi-perfil',
         component: ProfileComponent,
         canActivate: [authGuard]
     },
+    { path: 'offline', component: OfflineComponent },
     { path: '', redirectTo: '/dashboard', pathMatch: 'full' }
 ];

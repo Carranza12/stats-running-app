@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Firestore, collection, addDoc, doc, updateDoc } from '@angular/fire/firestore';
 import { Storage, ref, uploadBytes, getDownloadURL } from '@angular/fire/storage';
 import { AuthService } from '../../services/auth.service';
+import { NetworkStatusService } from '../../services/network-status.service';
+import { Router } from '@angular/router';
 
 interface TrainingStep {
   title: string;
@@ -62,6 +64,8 @@ export class TrainingModalComponent {
   private firestore = inject(Firestore);
   private storage = inject(Storage);
   private authService = inject(AuthService);
+  private networkStatus = inject(NetworkStatusService);
+  private router = inject(Router);
 
   constructor() {
     // Efecto para bloquear/desbloquear el scroll del body
@@ -584,9 +588,16 @@ export class TrainingModalComponent {
     if (!this.canProceedToNextStep()) {
       return;
     }
-    
+
+    // Verificar conexión antes de intentar guardar
+    if (!this.networkStatus.isOnline) {
+      this.isSaving.set(false);
+      this.router.navigate(['/offline']);
+      return;
+    }
+
     this.isSaving.set(true);
-    
+
     this.saveToFirebase().then(() => {
       this.isSaving.set(false);
       this.saveSuccess.set(true);

@@ -1,0 +1,163 @@
+<!-- Desktop Sidebar -->
+@if (!isMobile()) {
+  <aside class="hidden md:flex md:flex-col md:w-64 lg:w-72 xl:w-80 bg-gray-900 border-r border-gray-800">
+    <!-- Sidebar Header -->
+    <div class="p-6 border-b border-gray-800">
+      <div class="flex items-center space-x-3">
+        <img
+          class="h-10 w-10 rounded-full object-cover"
+          [src]="profilePhoto() || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiMzNzQxNTEiLz4KPHBhdGggZD0iTTIwIDIwQzIyLjc2MTQgMjAgMjUgMTcuNzYxNCAyNSAxNUMyNSAyMi4yMzg2IDIyLjIzODYgMjUgMjAgMjVDMTcuNzYxNCAyNSAxNSAyMi4yMzg2IDE1IDIwQzE1IDE3Ljc2MTQgMTcuNzYxNCAyMCAxNy43NjE0IDIwWk0yMCAyNUMyMS4xMDQ2IDI1IDIyIDI0LjEwNDYgMjIgMjNDMjIgMjEuODk1NCAyMS4xMDQ2IDIxIDIwIDIxQzE4Ljg5NTQgMjEgMTggMjEuODk1NCAxOCAyM0MxOCAyNC4xMDQ2IDE4Ljg5NTQgMjUgMjAgMjVaIiBmaWxsPSIjOWNhM2FmIi8+Cjwvc3ZnPgo='"
+          alt="Foto de perfil"
+        >
+        <div>
+          <h2 class="text-lg font-semibold tracking-tight">{{userName()}}</h2>
+          <p class="text-gray-400 text-sm">Corredor {{runnerType()}}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="flex-1 p-6">
+      <div class="space-y-2">
+        <button (click)="goToDashboard()" [class]="getButtonClasses(isDashboardActive())">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span class="font-medium">Dashboard</span>
+        </button>
+
+        <button (click)="goToStats()" [class]="getButtonClasses(isStatsActive())">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span class="font-medium">Estadísticas</span>
+        </button>
+
+        <button (click)="goToTrainingHistory()" [class]="getButtonClasses(isTrainingHistoryActive())">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+          </svg>
+          <span class="font-medium">Historial</span>
+        </button>
+
+        <button (click)="goToProfile()" [class]="getButtonClasses(isProfileActive())">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span class="font-medium">Perfil</span>
+        </button>
+
+        <!-- Logout Button -->
+        <div class="mt-8 pt-4 border-t border-gray-700">
+          <button (click)="onLogoutClick()" class="flex items-center space-x-3 text-red-400 hover:text-red-300 p-3 rounded-lg hover:bg-red-500/10 w-full text-left transition-colors">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span class="font-medium">Cerrar Sesión</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </aside>
+}
+
+<!-- Mobile Sidebar -->
+@if (isMobile()) {
+  <div class="fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm sidebar-backdrop-enter"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-80 md:w-96 bg-gray-900 border-l border-gray-800 shadow-2xl sidebar-enter">
+      <!-- Sidebar Header -->
+      <div class="p-6 border-b border-gray-800">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-bold">Menú</h2>
+          <button (click)="closeMobileSidebar.emit()" class="text-gray-400 hover:text-white">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sidebar Content -->
+      <div class="p-6">
+        <nav class="space-y-4">
+          <button
+            (click)="goToStats()"
+            class="flex items-center space-x-3 text-gray-300 hover:text-white p-3 rounded-lg hover:bg-gray-800 transform transition-all duration-300 ease-in-out hover:scale-105 w-full text-left translate-x-0 opacity-100"
+            style="animation-delay: 150ms"
+          >
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            <span>Estadísticas</span>
+          </button>
+          <button
+            (click)="goToTrainingHistory()"
+            class="flex items-center space-x-3 text-gray-300 hover:text-white p-3 rounded-lg hover:bg-gray-800 transform transition-all duration-300 ease-in-out hover:scale-105 w-full text-left translate-x-0 opacity-100"
+            style="animation-delay: 200ms"
+          >
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg>
+            <span>Historial</span>
+          </button>
+          <button
+            (click)="goToProfile()"
+            class="flex items-center space-x-3 text-gray-300 hover:text-white p-3 rounded-lg hover:bg-gray-800 transform transition-all duration-300 ease-in-out hover:scale-105 w-full translate-x-0 opacity-100"
+            style="animation-delay: 250ms"
+          >
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span>Mi Perfil</span>
+          </button>
+          <button
+            (click)="onLogoutClick()"
+            class="flex items-center space-x-3 text-red-400 hover:text-red-300 transition-colors p-3 rounded-lg hover:bg-gray-800 w-full translate-x-0 opacity-100"
+            style="animation-delay: 300ms"
+          >
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span>Cerrar Sesión</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Logout Confirmation Modal -->
+@if (showLogoutModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center">
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" (click)="cancelLogout()"></div>
+
+    <!-- Modal Content -->
+    <div class="relative bg-gray-900 border border-gray-700 rounded-lg shadow-xl p-6 max-w-sm mx-4">
+      <div class="text-center">
+        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-500/10 mb-4">
+          <svg class="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-medium text-white mb-2">¿Estás seguro?</h3>
+        <p class="text-gray-400 text-sm mb-6">¿Quieres cerrar tu sesión actual?</p>
+        <div class="flex space-x-3">
+          <button
+            (click)="cancelLogout()"
+            class="flex-1 bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            (click)="confirmLogout()"
+            class="flex-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors"
+          >
+            Cerrar Sesión
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
