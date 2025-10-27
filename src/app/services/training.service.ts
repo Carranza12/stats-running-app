@@ -16,9 +16,14 @@ import { BehaviorSubject, Observable, from, map } from 'rxjs';
 import { NetworkStatusService } from './network-status.service';
 
 export interface LapData {
-  lapNumber: number;
-  distance: number; // in meters
-  time: string; // HH:MM:SS format
+  id?: string;
+  lapNumber?: number;
+  type?: 'carrera' | 'descanso';
+  restType?: 'distancia' | 'tiempo';
+  distance?: number; // in meters (legacy)
+  distanceKm?: number; // in kilometers
+  distanceMeters?: number; // in meters
+  time?: string; // HH:MM:SS format
   heartRate?: number; // average heart rate for this lap
   pace?: number; // seconds per km
 }

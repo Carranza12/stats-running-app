@@ -1,24 +1,45 @@
-<div class="flex flex-col h-screen bg-black text-white">
-  <!-- Header -->
-  <header class="bg-gradient-to-b from-gray-900 to-gray-800 flex-shrink-0">
-    <div class="flex items-center justify-between p-4 md:p-6 max-w-4xl mx-auto">
-      <button (click)="goBack()" class="text-gray-400 hover:text-white">
-        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-        </svg>
-      </button>
-      <h1 class="text-xl font-bold tracking-tight">Historial de Entrenamientos</h1>
-      <div class="w-6"></div>
-    </div>
-  </header>
+<div class="flex h-screen bg-black text-white">
+  <!-- Desktop/Tablet Sidebar -->
+  <app-sidebar
+    [userName]="userName()"
+    [profilePhoto]="profilePhoto()"
+    [runnerType]="runnerType()"
+    (logout)="logout()">
+  </app-sidebar>
 
-  <!-- Scrollable Content with infinite scroll -->
-  <div 
-    class="flex-1 overflow-y-auto"
-    (scroll)="onScroll($event)">
-    
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col min-w-0">
+  <!-- Header - Fixed at top (Mobile only) -->
+  @if (!isDesktop()) {
+    <header class="bg-gradient-to-b from-gray-900 to-gray-800 flex-shrink-0">
+      <div class="flex items-center justify-between p-4 md:p-6 max-w-4xl mx-auto">
+        <button (click)="goBack()" class="text-gray-400 hover:text-white">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <h1 class="text-xl font-bold tracking-tight">Historial de Entrenamientos</h1>
+        <div class="w-6"></div>
+      </div>
+    </header>
+  }
+
+  <!-- Scrollable Content Area -->
+  <div class="flex-1 overflow-y-auto md:pt-0" (scroll)="onScroll($event)">
     <!-- Content wrapper with padding for fixed bottom nav -->
-    <div class="pb-24 max-w-4xl mx-auto px-4 md:px-6">
+    <div class="pb-24 md:pb-8">
+      <!-- Desktop Header - Professional Layout -->
+      <header class="hidden md:block max-w-4xl xl:max-w-6xl mx-auto px-4 md:px-6 py-6 md:py-8">
+        <div class="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 rounded-2xl p-5 text-center">
+          <h1 class="text-3xl font-bold tracking-tight bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+            Historial de Entrenamientos
+          </h1>
+          <p class="text-gray-400 text-sm mt-1">Revisa tus sesiones de entrenamiento anteriores</p>
+        </div>
+      </header>
+
+      <!-- Content wrapper with padding for fixed bottom nav -->
+      <div class="max-w-4xl xl:max-w-6xl mx-auto px-4 md:px-6 pb-6">
     
     <!-- Loading State -->
     @if (isLoading()) {
@@ -183,236 +204,72 @@
 
   <!-- Training Detail Modal -->
   @if (selectedTraining()) {
-    <div class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm overflow-hidden">
-      <div class="h-screen flex flex-col">
-        <!-- Modal Header -->
-        <div class="flex-shrink-0 flex justify-between items-center px-6 pt-6 pb-3">
-          <h2 class="text-lg font-bold tracking-tight">Detalle del Entrenamiento</h2>
-          <button (click)="closeTrainingDetail()" class="text-gray-400 hover:text-white">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Modal Content -->
-        <div class="flex-1 overflow-y-auto px-6 pb-24">
-          @if (detailsLoading()) {
-            <!-- Loading Overlay -->
-            <div class="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-40 rounded-xl">
-              <div class="text-center">
-                <svg class="animate-spin h-12 w-12 text-blue-500 mx-auto mb-4" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <p class="text-gray-400 text-sm">Cargando entrenamiento...</p>
-              </div>
-            </div>
-          }
-          
-          <div class="space-y-4" [class.opacity-50]="detailsLoading()" [class.pointer-events-none]="detailsLoading()">
-            <!-- Title Card -->
-            <div class="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-              <h3 class="text-xl font-bold mb-1">{{selectedTraining()!.title}}</h3>
-              <p class="text-sm text-blue-400 uppercase tracking-wide mb-3">{{selectedTraining()!.type}}</p>
-              
-              <div class="flex items-center gap-2 text-sm text-gray-400">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <span>{{formatDateWithDay(selectedTraining()!.date)}} • {{selectedTraining()!.time}}</span>
+    @if (!isDesktop()) {
+      <!-- Mobile: Full screen modal -->
+      <div class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm overflow-hidden">
+        <div class="h-screen flex flex-col">
+          <div class="flex-shrink-0 flex justify-between items-center px-6 pt-6 pb-3">
+            <h2 class="text-lg font-bold tracking-tight">Detalle del Entrenamiento</h2>
+            <button (click)="closeTrainingDetail()" class="text-gray-400 hover:text-white">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto px-6 pb-24">
+            <!-- Training Header -->
+            <div class="mb-6">
+              <h3 class="text-xl font-bold text-white mb-2">{{ selectedTraining()!.title }}</h3>
+              <div class="flex items-center gap-4 text-sm text-gray-400">
+                <span>{{ formatDateWithDay(selectedTraining()!.date) }}</span>
+                <span>{{ selectedTraining()!.time }}</span>
+                <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded-full text-xs">{{ selectedTraining()!.type }}</span>
               </div>
             </div>
 
-            <!-- Stats Grid -->
-            <div class="grid grid-cols-2 gap-3">
-              @if (selectedTraining()!.type !== 'Entrenamiento cruzado') {
-                <div class="bg-gray-800/50 rounded-xl p-3 border border-gray-700 text-center">
-                  <svg class="w-6 h-6 mx-auto mb-2 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                  <div class="text-xs text-gray-400 uppercase">Distancia</div>
-                  <div class="text-base font-bold">
-                    {{formatDistance(selectedTraining()!.distance)}} km
-                  </div>
-                </div>
-              }
-
-              <div class="bg-gray-800/50 rounded-xl p-3 border border-gray-700 text-center">
-                <svg class="w-6 h-6 mx-auto mb-2 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <div class="text-xs text-gray-400 uppercase">Duración</div>
-                <div class="text-base font-bold">{{formatDuration(selectedTraining()!.duration)}}</div>
+            <!-- Training Stats -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+              <div class="bg-gray-800/50 rounded-xl p-4">
+                <div class="text-2xl font-bold text-white">{{ selectedTraining()!.distance.total.toFixed(2) }} km</div>
+                <div class="text-sm text-gray-400">Distancia</div>
               </div>
-
-              @if (selectedTraining()!.type !== 'Entrenamiento cruzado' && selectedTraining()!.distance.total > 0) {
-                <div class="bg-gray-800/50 rounded-xl p-3 border border-gray-700 text-center">
-                  <svg class="w-6 h-6 mx-auto mb-2 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                  <div class="text-xs text-gray-400 uppercase">Ritmo</div>
-                  <div class="text-base font-bold">{{calculatePace(selectedTraining()!)}}</div>
-                </div>
-              }
-
-              <div class="bg-gray-800/50 rounded-xl p-3 border border-gray-700 text-center">
-                <svg class="w-6 h-6 mx-auto mb-2 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-                <div class="text-xs text-gray-400 uppercase">Esfuerzo</div>
-                <div class="text-base font-bold">{{selectedTraining()!.effort}}/10</div>
+              <div class="bg-gray-800/50 rounded-xl p-4">
+                <div class="text-2xl font-bold text-white">{{ formatDuration(selectedTraining()!.duration) }}</div>
+                <div class="text-sm text-gray-400">Duración</div>
               </div>
-
-              @if (selectedTraining()!.type !== 'Pista' && selectedTraining()!.type !== 'Calidad' && selectedTraining()!.averageHeartRate) {
-                <div class="bg-gray-800/50 rounded-xl p-3 border border-gray-700 text-center">
-                  <svg class="w-6 h-6 mx-auto mb-2 text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                  </svg>
-                  <div class="text-xs text-gray-400 uppercase">Pulso Promedio</div>
-                  <div class="text-base font-bold">{{selectedTraining()!.averageHeartRate}} bpm</div>
-                </div>
-              }
             </div>
 
-            <!-- Workout Sections (for Pista/Intensidad) -->
+            <!-- Effort Level -->
+            <div class="mb-6">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-medium text-gray-300">Esfuerzo Percibido</span>
+                <span class="text-sm text-gray-400">{{ selectedTraining()!.effort }}/10</span>
+              </div>
+              <div class="w-full bg-gray-700 rounded-full h-2">
+                <div class="bg-gradient-to-r from-green-500 to-red-500 h-2 rounded-full" [style.width.%]="(selectedTraining()!.effort / 10) * 100"></div>
+              </div>
+            </div>
+
+            <!-- Training Details -->
             @if (selectedTraining()!.warmup || selectedTraining()!.mainWork || selectedTraining()!.cooldown) {
-              <div class="space-y-3">
+              <div class="mb-6">
+                <h4 class="text-lg font-semibold text-white mb-3">Detalles del Entrenamiento</h4>
                 @if (selectedTraining()!.warmup) {
-                  <div class="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-                    <h4 class="text-sm font-bold text-blue-400 uppercase mb-2">Notas de Calentamiento</h4>
-                    <p class="text-sm text-gray-300 mb-3">{{selectedTraining()!.warmup}}</p>
-                    
-                    <!-- Campos adicionales del calentamiento -->
-                    @if (selectedTraining()!.warmupDistance || selectedTraining()!.warmupTime || selectedTraining()!.warmupHeartRate || calculateWarmupPace(selectedTraining()!)) {
-                      <div class="grid grid-cols-4 gap-2 pt-2 border-t border-gray-600/50">
-                        @if (selectedTraining()!.warmupDistance) {
-                          <div class="text-center">
-                            <div class="text-xs text-gray-400 uppercase">Distancia</div>
-                            <div class="text-sm font-semibold">{{selectedTraining()!.warmupDistance}} km</div>
-                          </div>
-                        }
-                        @if (selectedTraining()!.warmupTime) {
-                          <div class="text-center">
-                            <div class="text-xs text-gray-400 uppercase">Tiempo</div>
-                            <div class="text-sm font-semibold">{{selectedTraining()!.warmupTime}} min</div>
-                          </div>
-                        }
-                        @if (selectedTraining()!.warmupHeartRate) {
-                          <div class="text-center">
-                            <div class="text-xs text-gray-400 uppercase">Pulso</div>
-                            <div class="text-sm font-semibold">{{selectedTraining()!.warmupHeartRate}} bpm</div>
-                          </div>
-                        }
-                        @if (calculateWarmupPace(selectedTraining()!)) {
-                          <div class="text-center">
-                            <div class="text-xs text-gray-400 uppercase">Ritmo</div>
-                            <div class="text-sm font-semibold">{{calculateWarmupPace(selectedTraining()!)}} min/km</div>
-                          </div>
-                        }
-                      </div>
-                    }
+                  <div class="mb-3">
+                    <div class="text-sm font-medium text-blue-400 mb-1">Calentamiento</div>
+                    <div class="text-sm text-gray-300">{{ selectedTraining()!.warmup }}</div>
                   </div>
                 }
-
-                <!-- Laps/Segmentos -->
-                @if (selectedTraining()!.laps && selectedTraining()!.laps!.length > 0) {
-                  <div class="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-                    <h4 class="text-sm font-bold text-orange-400 uppercase mb-3">Laps/Segmentos</h4>
-                    <div class="space-y-3">
-                      @for (lap of selectedTraining()!.laps; let i = $index; track lap.id) {
-                        <div class="bg-gray-700/30 rounded-lg p-3 border border-gray-600/50">
-                          <div class="flex items-center gap-2 mb-2">
-                            <span class="text-xs font-medium text-gray-400">Lap {{i + 1}}</span>
-                            <span class="px-2 py-1 bg-gray-600/50 rounded text-xs font-medium"
-                                  [class]="lap.type === 'carrera' ? 'text-green-400' : 'text-blue-400'">
-                              {{lap.type === 'carrera' ? '🏃 Carrera' : '⏸️ Descanso'}}
-                            </span>
-                          </div>
-                          
-                          @if ((lap.distanceKm || lap.distanceMeters) || lap.time || lap.heartRate || (lap.type === 'carrera' && calculateLapPace(lap))) {
-                            <div class="grid grid-cols-4 gap-2">
-                              @if ((lap.distanceKm || lap.distanceMeters) && (lap.type === 'carrera' || lap.restType === 'distancia')) {
-                                <div class="text-center">
-                                  <div class="text-xs text-gray-400 uppercase">Distancia</div>
-                                  <div class="text-sm font-semibold">
-                                    @if (lap.distanceKm && lap.distanceMeters) {
-                                      {{lap.distanceKm}}.{{(lap.distanceMeters / 100).toFixed(0)}} km
-                                    } @else if (lap.distanceKm) {
-                                      {{lap.distanceKm}} km
-                                    } @else if (lap.distanceMeters) {
-                                      {{lap.distanceMeters}} m
-                                    }
-                                  </div>
-                                </div>
-                              }
-                              @if (lap.time) {
-                                <div class="text-center">
-                                  <div class="text-xs text-gray-400 uppercase">Tiempo</div>
-                                  <div class="text-sm font-semibold">{{lap.time}}</div>
-                                </div>
-                              }
-                              @if (lap.heartRate) {
-                                <div class="text-center">
-                                  <div class="text-xs text-gray-400 uppercase">Pulso</div>
-                                  <div class="text-sm font-semibold">{{lap.heartRate}} bpm</div>
-                                </div>
-                              }
-                              @if ((lap.distanceKm || lap.distanceMeters) && calculateLapPace(lap)) {
-                                <div class="text-center">
-                                  <div class="text-xs text-gray-400 uppercase">Ritmo</div>
-                                  <div class="text-sm font-semibold">{{calculateLapPace(lap)}} min/km</div>
-                                </div>
-                              }
-                            </div>
-                          }
-                        </div>
-                      }
-                    </div>
-                  </div>
-                }
-
                 @if (selectedTraining()!.mainWork) {
-                  <div class="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-                    <h4 class="text-sm font-bold text-green-400 uppercase mb-2">Notas de Trabajo Principal</h4>
-                    <p class="text-sm text-gray-300">{{selectedTraining()!.mainWork}}</p>
+                  <div class="mb-3">
+                    <div class="text-sm font-medium text-green-400 mb-1">Trabajo Principal</div>
+                    <div class="text-sm text-gray-300">{{ selectedTraining()!.mainWork }}</div>
                   </div>
                 }
-
                 @if (selectedTraining()!.cooldown) {
-                  <div class="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-                    <h4 class="text-sm font-bold text-purple-400 uppercase mb-2">Notas de Enfriamiento</h4>
-                    <p class="text-sm text-gray-300 mb-3">{{selectedTraining()!.cooldown}}</p>
-                    
-                    <!-- Campos adicionales del enfriamiento -->
-                    @if (selectedTraining()!.cooldownDistance || selectedTraining()!.cooldownTime || selectedTraining()!.cooldownHeartRate || calculateCooldownPace(selectedTraining()!)) {
-                      <div class="grid grid-cols-4 gap-2 pt-2 border-t border-gray-600/50">
-                        @if (selectedTraining()!.cooldownDistance) {
-                          <div class="text-center">
-                            <div class="text-xs text-gray-400 uppercase">Distancia</div>
-                            <div class="text-sm font-semibold">{{selectedTraining()!.cooldownDistance}} km</div>
-                          </div>
-                        }
-                        @if (selectedTraining()!.cooldownTime) {
-                          <div class="text-center">
-                            <div class="text-xs text-gray-400 uppercase">Tiempo</div>
-                            <div class="text-sm font-semibold">{{selectedTraining()!.cooldownTime}} min</div>
-                          </div>
-                        }
-                        @if (selectedTraining()!.cooldownHeartRate) {
-                          <div class="text-center">
-                            <div class="text-xs text-gray-400 uppercase">Pulso</div>
-                            <div class="text-sm font-semibold">{{selectedTraining()!.cooldownHeartRate}} bpm</div>
-                          </div>
-                        }
-                        @if (calculateCooldownPace(selectedTraining()!)) {
-                          <div class="text-center">
-                            <div class="text-xs text-gray-400 uppercase">Ritmo</div>
-                            <div class="text-sm font-semibold">{{calculateCooldownPace(selectedTraining()!)}} min/km</div>
-                          </div>
-                        }
-                      </div>
-                    }
+                  <div class="mb-3">
+                    <div class="text-sm font-medium text-purple-400 mb-1">Enfriamiento</div>
+                    <div class="text-sm text-gray-300">{{ selectedTraining()!.cooldown }}</div>
                   </div>
                 }
               </div>
@@ -420,25 +277,69 @@
 
             <!-- Notes -->
             @if (selectedTraining()!.notes) {
-              <div class="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-                <h4 class="text-sm font-bold text-gray-400 uppercase mb-2">Notas</h4>
-                <p class="text-sm text-gray-300">{{selectedTraining()!.notes}}</p>
+              <div class="mb-6">
+                <h4 class="text-lg font-semibold text-white mb-3">Notas</h4>
+                <div class="bg-gray-800/50 rounded-xl p-4">
+                  <p class="text-gray-300 whitespace-pre-wrap">{{ selectedTraining()!.notes }}</p>
+                </div>
               </div>
             }
 
             <!-- Photos -->
-            @if (selectedTraining()!.photoUrls.length > 0) {
-              <div class="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-                <h4 class="text-sm font-bold text-gray-400 uppercase mb-3">Fotos ({{selectedTraining()!.photoUrls.length}})</h4>
+            @if (selectedTraining()!.photoUrls && selectedTraining()!.photoUrls.length > 0) {
+              <div class="mb-6">
+                <h4 class="text-lg font-semibold text-white mb-3">Fotos</h4>
                 <div class="grid grid-cols-2 gap-3">
                   @for (photoUrl of selectedTraining()!.photoUrls; track photoUrl) {
-                    <img 
-                      [src]="photoUrl" 
-                      alt="Training photo"
-                      loading="lazy"
-                      (load)="onPhotoLoad(photoUrl)"
-                      (click)="openPhotoFullscreen(photoUrl); $event.stopPropagation()"
-                      class="w-full h-40 object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity">
+                    <div class="relative group cursor-pointer" (click)="openPhotoFullscreen(photoUrl)">
+                      <img
+                        [src]="photoUrl"
+                        alt="Training photo"
+                        class="w-full h-24 object-cover rounded-xl transition-transform group-hover:scale-105">
+                      <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 rounded-xl transition-colors flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Laps -->
+            @if (selectedTraining() && selectedTraining()!.laps && selectedTraining()!.laps!.length > 0) {
+              <div class="mb-6">
+                <h4 class="text-lg font-semibold text-white mb-3">Vueltas</h4>
+                <div class="space-y-2">
+                  @for (lap of selectedTraining()!.laps; track lap.id) {
+                    <div class="bg-gray-800/50 rounded-xl p-3 flex items-center justify-between">
+                      <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+                             [class]="lap.type === 'carrera' ? 'bg-green-500/20 text-green-400' : 'bg-blue-500/20 text-blue-400'">
+                          {{ lap.type === 'carrera' ? 'C' : 'D' }}
+                        </div>
+                        <div class="flex-1">
+                          <div class="flex items-center justify-between mb-2">
+                            <div class="text-sm font-medium text-white">
+                              Vuelta {{ $index + 1 }} - {{ lap.type === 'carrera' ? 'Carrera' : 'Descanso' }}
+                            </div>
+                          </div>
+                          <div class="text-lg font-bold text-blue-400 mb-1">
+                            {{ formatLapDistance(lap) }}
+                          </div>
+                          @if (lap.time) {
+                            <div class="text-xs text-gray-400">{{ lap.time }}</div>
+                          }
+                        </div>
+                      </div>
+                      @if (lap.heartRate) {
+                        <div class="text-right">
+                          <div class="text-sm font-medium text-red-400">{{ lap.heartRate }} bpm</div>
+                          <div class="text-xs text-gray-400">FC prom.</div>
+                        </div>
+                      }
+                    </div>
                   }
                 </div>
               </div>
@@ -446,23 +347,167 @@
           </div>
         </div>
       </div>
-    </div>
+    } @else {
+      <!-- Desktop: Centered modal -->
+      <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" (click)="closeTrainingDetail()"></div>
+        <div class="relative bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden">
+          <div class="flex justify-between items-center px-6 py-4 border-b border-gray-700">
+            <h2 class="text-xl font-bold tracking-tight">Detalle del Entrenamiento</h2>
+            <button (click)="closeTrainingDetail()" class="text-gray-400 hover:text-white p-1">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div class="overflow-y-auto max-h-[calc(90vh-80px)] px-6 py-4">
+            <!-- Training Header -->
+            <div class="mb-6">
+              <h3 class="text-xl font-bold text-white mb-2">{{ selectedTraining()!.title }}</h3>
+              <div class="flex items-center gap-4 text-sm text-gray-400">
+                <span>{{ formatDateWithDay(selectedTraining()!.date) }}</span>
+                <span>{{ selectedTraining()!.time }}</span>
+                <span class="px-2 py-1 bg-blue-500/20 text-blue-400 rounded-full text-xs">{{ selectedTraining()!.type }}</span>
+              </div>
+            </div>
+
+            <!-- Training Stats -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+              <div class="bg-gray-800/50 rounded-xl p-4">
+                <div class="text-2xl font-bold text-white">{{ selectedTraining()!.distance.total.toFixed(2) }} km</div>
+                <div class="text-sm text-gray-400">Distancia</div>
+              </div>
+              <div class="bg-gray-800/50 rounded-xl p-4">
+                <div class="text-2xl font-bold text-white">{{ formatDuration(selectedTraining()!.duration) }}</div>
+                <div class="text-sm text-gray-400">Duración</div>
+              </div>
+            </div>
+
+            <!-- Effort Level -->
+            <div class="mb-6">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-medium text-gray-300">Esfuerzo Percibido</span>
+                <span class="text-sm text-gray-400">{{ selectedTraining()!.effort }}/10</span>
+              </div>
+              <div class="w-full bg-gray-700 rounded-full h-2">
+                <div class="bg-gradient-to-r from-green-500 to-red-500 h-2 rounded-full" [style.width.%]="(selectedTraining()!.effort / 10) * 100"></div>
+              </div>
+            </div>
+
+            <!-- Training Details -->
+            @if (selectedTraining()!.warmup || selectedTraining()!.mainWork || selectedTraining()!.cooldown) {
+              <div class="mb-6">
+                <h4 class="text-lg font-semibold text-white mb-3">Detalles del Entrenamiento</h4>
+                @if (selectedTraining()!.warmup) {
+                  <div class="mb-3">
+                    <div class="text-sm font-medium text-blue-400 mb-1">Calentamiento</div>
+                    <div class="text-sm text-gray-300">{{ selectedTraining()!.warmup }}</div>
+                  </div>
+                }
+                @if (selectedTraining()!.mainWork) {
+                  <div class="mb-3">
+                    <div class="text-sm font-medium text-green-400 mb-1">Trabajo Principal</div>
+                    <div class="text-sm text-gray-300">{{ selectedTraining()!.mainWork }}</div>
+                  </div>
+                }
+                @if (selectedTraining()!.cooldown) {
+                  <div class="mb-3">
+                    <div class="text-sm font-medium text-purple-400 mb-1">Enfriamiento</div>
+                    <div class="text-sm text-gray-300">{{ selectedTraining()!.cooldown }}</div>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Notes -->
+            @if (selectedTraining()!.notes) {
+              <div class="mb-6">
+                <h4 class="text-lg font-semibold text-white mb-3">Notas</h4>
+                <div class="bg-gray-800/50 rounded-xl p-4">
+                  <p class="text-gray-300 whitespace-pre-wrap">{{ selectedTraining()!.notes }}</p>
+                </div>
+              </div>
+            }
+
+            <!-- Photos -->
+            @if (selectedTraining()!.photoUrls && selectedTraining()!.photoUrls.length > 0) {
+              <div class="mb-6">
+                <h4 class="text-lg font-semibold text-white mb-3">Fotos</h4>
+                <div class="grid grid-cols-2 gap-3">
+                  @for (photoUrl of selectedTraining()!.photoUrls; track photoUrl) {
+                    <div class="relative group cursor-pointer" (click)="openPhotoFullscreen(photoUrl)">
+                      <img
+                        [src]="photoUrl"
+                        alt="Training photo"
+                        class="w-full h-24 object-cover rounded-xl transition-transform group-hover:scale-105">
+                      <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 rounded-xl transition-colors flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Laps -->
+            @if (selectedTraining() && selectedTraining()!.laps && selectedTraining()!.laps!.length > 0) {
+              <div class="mb-6">
+                <h4 class="text-lg font-semibold text-white mb-3">Vueltas</h4>
+                <div class="space-y-2">
+                  @for (lap of selectedTraining()!.laps; track lap.id) {
+                    <div class="bg-gray-800/50 rounded-xl p-3 flex items-center justify-between">
+                      <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+                             [class]="lap.type === 'carrera' ? 'bg-green-500/20 text-green-400' : 'bg-blue-500/20 text-blue-400'">
+                          {{ lap.type === 'carrera' ? 'C' : 'D' }}
+                        </div>
+                        <div class="flex-1">
+                          <div class="flex items-center justify-between mb-2">
+                            <div class="text-sm font-medium text-white">
+                              Vuelta {{ $index + 1 }} - {{ lap.type === 'carrera' ? 'Carrera' : 'Descanso' }}
+                            </div>
+                          </div>
+                          <div class="text-lg font-bold text-blue-400 mb-1">
+                            {{ formatLapDistance(lap) }}
+                          </div>
+                          @if (lap.time) {
+                            <div class="text-xs text-gray-400">{{ lap.time }}</div>
+                          }
+                        </div>
+                      </div>
+                      @if (lap.heartRate) {
+                        <div class="text-right">
+                          <div class="text-sm font-medium text-red-400">{{ lap.heartRate }} bpm</div>
+                          <div class="text-xs text-gray-400">FC prom.</div>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
   }
 
   <!-- Photo Fullscreen Modal -->
   @if (expandedPhotoUrl()) {
-    <div 
+    <div
       class="fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex items-center justify-center p-4 photo-modal-backdrop"
       (click)="closePhotoFullscreen()">
       <div class="relative max-w-4xl max-h-[90vh] photo-modal-image" (click)="$event.stopPropagation()">
-        <img 
-          [src]="expandedPhotoUrl()" 
+        <img
+          [src]="expandedPhotoUrl()"
           alt="Full screen photo"
           loading="eager"
           class="w-full h-full object-contain rounded-xl">
-        
+
         <!-- Close Button -->
-        <button 
+        <button
           (click)="closePhotoFullscreen()"
           class="absolute top-4 right-4 bg-black/80 hover:bg-black text-white p-2 rounded-full transition-colors">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -554,3 +599,6 @@
     </div>
   </nav>
 </div>
+
+    </div>
+  </div>

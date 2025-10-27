@@ -1,0 +1,39 @@
+<div class="fixed bottom-4 right-4 bg-black/90 text-white p-4 rounded-lg text-xs font-mono max-w-sm z-50" *ngIf="showDebug">
+  <div class="flex justify-between items-center mb-2">
+    <h3 class="font-bold">PWA Debug</h3>
+    <button (click)="toggleDebug()" class="text-gray-400 hover:text-white">×</button>
+  </div>
+  <div class="space-y-1">
+    <div>Can Install: <span [class]="diagnostics.canInstall ? 'text-green-400' : 'text-red-400'">{{diagnostics.canInstall}}</span></div>
+    <div>Online: <span [class]="diagnostics.isOnline ? 'text-green-400' : 'text-red-400'">{{diagnostics.isOnline}}</span></div>
+    <div>Standalone: <span [class]="diagnostics.isStandalone ? 'text-green-400' : 'text-red-400'">{{diagnostics.isStandalone}}</span></div>
+    <div>SW Enabled: <span [class]="diagnostics.swUpdateEnabled ? 'text-green-400' : 'text-red-400'">{{diagnostics.swUpdateEnabled}}</span></div>
+    <div>Has Prompt: <span [class]="diagnostics.hasDeferredPrompt ? 'text-green-400' : 'text-red-400'">{{diagnostics.hasDeferredPrompt}}</span></div>
+    <div>Update Available: <span [class]="diagnostics.updateAvailable ? 'text-yellow-400' : 'text-gray-400'">{{diagnostics.updateAvailable}}</span></div>
+    <div>Window Width: <span class="text-blue-400">{{diagnostics.windowWidth}}px</span></div>
+    <div>Is Desktop: <span [class]="diagnostics.isDesktopView ? 'text-green-400' : 'text-red-400'">{{diagnostics.isDesktopView}}</span></div>
+    <div>Can Show Button: <span [class]="diagnostics.canShowInstallButton ? 'text-green-400' : 'text-red-400'">{{diagnostics.canShowInstallButton}}</span></div>
+  </div>
+  <button
+    (click)="checkManifest()"
+    class="mt-2 bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded text-xs mr-1">
+    Check Manifest
+  </button>
+  <button
+    (click)="forceInstallCheck()"
+    class="mt-2 bg-green-600 hover:bg-green-700 px-2 py-1 rounded text-xs mr-1">
+    Force Check
+  </button>
+  <button
+    (click)="forceCanInstall()"
+    class="mt-2 bg-purple-600 hover:bg-purple-700 px-2 py-1 rounded text-xs">
+    Force Install
+  </button>
+</div>
+
+<button
+  (click)="toggleDebug()"
+  class="fixed bottom-4 right-4 bg-blue-600 hover:bg-blue-700 text-white p-2 rounded-full z-40"
+  [class.hidden]="showDebug">
+  🐛
+</button>

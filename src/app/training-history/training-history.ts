@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Firestore, collection, query, orderBy, limit, getDocs, startAfter, QueryDocumentSnapshot, where } from '@angular/fire/firestore';
 import { AuthService } from '../services/auth.service';
 import { TrainingService, Training } from '../services/training.service';
+import { Sidebar } from '../shared/sidebar/sidebar';
 
 interface TrainingLap {
   id: string;
@@ -21,7 +22,7 @@ interface TrainingWithLaps extends Omit<Training, 'laps'> {
 
 @Component({
   selector: 'app-training-history',
-  imports: [CommonModule],
+  imports: [CommonModule, Sidebar],
   templateUrl: './training-history.html',
   styleUrl: './training-history.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -46,6 +47,26 @@ export class TrainingHistoryComponent {
   selectedTrainingForOptions = signal<Training | null>(null);
   lastVisible: QueryDocumentSnapshot | null = null;
   readonly ITEMS_PER_PAGE = 3;
+
+  // Desktop detection
+  isDesktop = computed(() => window.innerWidth >= 768);
+
+  // User data for sidebar
+  userName = computed(() => {
+    const user = this.authService.currentUser();
+    return user?.displayName || user?.email?.split('@')[0] || 'Usuario';
+  });
+
+  profilePhoto = computed(() => {
+    const user = this.authService.currentUser();
+    return user?.photoURL || '';
+  });
+
+  runnerType = computed(() => {
+    // This could be stored in user profile or local storage
+    // For now, return a default value
+    return 'Corredor';
+  });
 
   ngOnInit() {
     this.loadTrainings();
@@ -206,6 +227,11 @@ export class TrainingHistoryComponent {
     this.router.navigate(['/dashboard']);
   }
 
+  logout() {
+    this.authService.logout();
+    this.router.navigate(['/login']);
+  }
+
   editTraining(training: Training) {
     // Guardar el entrenamiento a editar en localStorage
     localStorage.setItem('editTraining', JSON.stringify(training));
@@ -225,14 +251,39 @@ export class TrainingHistoryComponent {
     // Transform LapData[] to TrainingLap[] for UI compatibility
     const transformedTraining = {
       ...training,
-      laps: training.laps?.map((lap, index) => ({
-        id: `lap-${index + 1}`,
-        type: 'carrera' as const, // Default to 'carrera' since LapData doesn't have type
-        distanceKm: Math.floor(lap.distance / 1000),
-        distanceMeters: lap.distance % 1000,
-        time: lap.time,
-        heartRate: lap.heartRate
-      })) || []
+      laps: training.laps?.map((lap, index) => {
+        // Determine lap type: alternate between 'carrera' and 'descanso'
+        // or use distance/time heuristics
+        let lapType: 'carrera' | 'descanso' = 'carrera';
+
+        // Calculate total distance in meters from the stored structure
+        const distanceInMeters = (lap.distanceKm || 0) * 1000 + (lap.distanceMeters || 0);
+
+        // Parse time to seconds for heuristics
+        const timeParts = lap.time ? lap.time.split(':').map(Number) : [0, 0, 0];
+        const timeInSeconds = timeParts[0] * 3600 + timeParts[1] * 60 + (timeParts[2] || 0);
+
+        // Heuristics for determining rest laps:
+        // 1. Very short distance (< 100m)
+        // 2. Very long time for short distance (walking pace)
+        // 3. Alternate pattern (odd laps = carrera, even laps = descanso)
+        if (distanceInMeters < 100 ||
+            (distanceInMeters > 0 && timeInSeconds / distanceInMeters > 10)) { // More than 10 seconds per meter = very slow
+          lapType = 'descanso';
+        } else if (index % 2 === 1) { // Even index (0-based) = odd lap number = potentially rest
+          lapType = 'descanso';
+        }
+
+        return {
+          id: lap.id || `lap-${index + 1}`,
+          type: lap.type || lapType,
+          restType: lap.restType,
+          distanceKm: lap.distanceKm || 0,
+          distanceMeters: lap.distanceMeters || 0,
+          time: lap.time || '',
+          heartRate: lap.heartRate || 0
+        };
+      }) || []
     };
     
     this.selectedTraining.set(transformedTraining);
@@ -437,7 +488,7 @@ export class TrainingHistoryComponent {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   }
 
-  // Helper function to convert H:MM:SS to total minutes
+    // Helper function to convert H:MM:SS to total minutes
   private timeStringToMinutes(timeString: string): number {
     if (!timeString || !timeString.includes(':')) return 0;
     const parts = timeString.split(':');
@@ -452,6 +503,23 @@ export class TrainingHistoryComponent {
       return minutes + seconds / 60;
     }
     return 0;
+  }
+
+  formatLapDistance(lap: TrainingLap): string {
+    const distanceKm = lap.distanceKm || 0;
+    const distanceMeters = lap.distanceMeters || 0;
+    
+    if (distanceKm > 0 && distanceMeters > 0) {
+      // Show decimal format: 1.2 km
+      const totalKm = distanceKm + (distanceMeters / 1000);
+      return totalKm.toFixed(1) + ' km';
+    } else if (distanceKm > 0) {
+      return distanceKm + ' km';
+    } else if (distanceMeters > 0) {
+      return distanceMeters + ' m';
+    } else {
+      return '0 m';
+    }
   }
 
   calculateLapPace(lap: TrainingLap): string {

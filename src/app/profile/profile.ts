@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, signal, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, OnInit, HostListener, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
+import { Sidebar } from '../shared/sidebar/sidebar';
 
 interface RunningGoal {
   id: string;
@@ -33,7 +34,7 @@ interface ProfileData {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, RouterModule, ReactiveFormsModule],
+  imports: [CommonModule, RouterModule, ReactiveFormsModule, Sidebar],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -48,6 +49,30 @@ export class ProfileComponent implements OnInit {
   displayNameControl = new FormControl('', [Validators.required]);
   weeklyGoalControl = new FormControl(25, [Validators.required, Validators.min(1), Validators.max(200)]);
   dateOfBirthControl = new FormControl<string>('', [Validators.required]);
+
+  // Desktop signals
+  userName = signal('Nuevo Usuario');
+  runnerTypeDisplay = signal('Principiante');
+  windowWidth = signal<number>(0);
+  isDesktop = computed(() => this.windowWidth() >= 768);
+
+  constructor() {
+    // Initialize window width
+    this.updateWindowWidth();
+  }
+
+  private updateWindowWidth() {
+    if (typeof window !== 'undefined') {
+      this.windowWidth.set(window.innerWidth);
+    } else {
+      this.windowWidth.set(0); // Default for SSR
+    }
+  }
+
+  @HostListener('window:resize', ['$event'])
+  onResize(event: any) {
+    this.updateWindowWidth();
+  }
   goalsOptions: RunningGoal[] = [
     { id: 'weekly-5k', label: 'Completar 5km semanales' },
     { id: 'marathon', label: 'Completar un maratón' },
@@ -156,6 +181,10 @@ export class ProfileComponent implements OnInit {
         this.trainingZonesEnabled.set(profileData.trainingZonesEnabled ?? false);
         this.dateOfBirthControl.setValue(profileData.dateOfBirth ?? '');
 
+        // Update desktop signals
+        this.userName.set(profileData.displayName ?? 'Nuevo Usuario');
+        this.runnerTypeDisplay.set(this.getRunnerTypeLabel(this.runnerType()));
+
         // Calcular FCM automáticamente si hay fecha de nacimiento
         if (profileData.dateOfBirth) {
           const maxHR = this.calculateMaxHeartRateFromBirthDate(profileData.dateOfBirth);
@@ -251,6 +280,20 @@ export class ProfileComponent implements OnInit {
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  private getRunnerTypeLabel(type: 'principiante' | 'intermedio' | 'avanzado'): string {
+    switch (type) {
+      case 'principiante': return 'Principiante';
+      case 'intermedio': return 'Intermedio';
+      case 'avanzado': return 'Avanzado';
+      default: return 'Principiante';
+    }
+  }
+
+  logout() {
+    this.authService.logout();
+    this.router.navigate(['/login']);
   }
 
   goBack() {

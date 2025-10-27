@@ -29,8 +29,8 @@ export const appConfig: ApplicationConfig = {
     })),
     provideAuth(() => getAuth()),
     provideFirestore(() => getFirestore()),
-    provideStorage(() => getStorage()),     provideServiceWorker('ngsw-worker.js', {
-            enabled: true,
+    provideStorage(() => getStorage()),    provideServiceWorker('ngsw-worker.js', {
+            enabled: !isDevMode(),
             registrationStrategy: 'registerWhenStable:30000'
           })
   ]

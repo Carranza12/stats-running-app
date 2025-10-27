@@ -6,6 +6,7 @@ import { TrainingModalComponent } from '../shared/training-modal/training-modal'
 import { Sidebar } from '../shared/sidebar/sidebar';
 import { TrainingService } from '../services/training.service';
 import { NetworkStatusService } from '../services/network-status.service';
+import { PwaService } from '../services/pwa.service';
 import { Training } from '../services/training.service';
 
 interface TrainingStep {
@@ -26,6 +27,7 @@ export class DashboardComponent implements OnInit {
   private router = inject(Router);
   private trainingService = inject(TrainingService);
   private networkStatus = inject(NetworkStatusService);
+  public pwaService = inject(PwaService);
   
   showSidebar = signal(false);
   showTrainingModal = signal(false);
@@ -47,6 +49,7 @@ export class DashboardComponent implements OnInit {
   // Estado de datos
   isOffline = signal<boolean>(false);
   dataFromCache = signal<boolean>(false);
+  isDesktopView = signal<boolean>(false);
   
   // Datos dinámicos calculados desde entrenamientos
   userData = signal({
@@ -147,6 +150,9 @@ export class DashboardComponent implements OnInit {
   }
 
   ngOnInit() {
+    // Inicializar estado desktop
+    this.isDesktopView.set(this.isDesktop());
+
     // Suscribirse al estado de conexión
     this.networkStatus.online$.subscribe(isOnline => {
       this.isOffline.set(!isOnline);
@@ -196,9 +202,9 @@ export class DashboardComponent implements OnInit {
         const trainings = await this.trainingService.getWeeklyTrainings(user.uid, startDate, endDate).toPromise() || [];
 
         // Determinar si los datos vienen de cache
-        // Si está offline, cualquier dato que tengamos viene de cache
-        // Si está online pero tenemos datos inmediatamente, probablemente vienen de cache
-        const isFromCache = !this.networkStatus.isOnline || (trainings.length > 0 && this.networkStatus.isOnline);
+        // Solo marcar como cache cuando estamos offline, ya que en ese caso
+        // cualquier dato disponible viene necesariamente de cache
+        const isFromCache = !this.networkStatus.isOnline;
         this.dataFromCache.set(isFromCache);
 
         // Si está offline y no hay datos cacheados, mostrar mensaje especial
@@ -364,6 +370,23 @@ export class DashboardComponent implements OnInit {
       await this.router.navigate(['/login']);
     } catch (error) {
       console.error('Error al cerrar sesión:', error);
+    }
+  }
+
+  async installPwa() {
+    console.log('Intentando instalar PWA desde botón personalizado');
+    try {
+      const result = await this.pwaService.installPwa();
+      if (result.success) {
+        console.log('PWA instalada exitosamente');
+        alert('¡Aplicación instalada exitosamente!');
+      } else {
+        console.log('Instalación no completada:', result.message);
+        alert(result.message);
+      }
+    } catch (error: any) {
+      console.error('Error instalando PWA:', error);
+      alert('Error al instalar la aplicación. Revisa la consola para más detalles.');
     }
   }
 }
