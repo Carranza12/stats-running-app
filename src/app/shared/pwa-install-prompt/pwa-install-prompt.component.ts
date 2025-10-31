@@ -5,8 +5,8 @@ import { PwaService } from '../../services/pwa.service';
   selector: 'app-pwa-install-prompt',
   standalone: true,
   template: `
-    @if (pwaService.canInstall()) {
-      <div class="fixed bottom-4 left-4 right-4 bg-blue-600 text-white p-4 rounded-lg shadow-lg z-50 md:left-auto md:right-4 md:max-w-sm">
+    @if (pwaService.canInstall() && isMobile()) {
+      <div class="fixed bottom-4 left-4 right-4 bg-blue-600 text-white p-4 rounded-lg shadow-lg z-50">
         <div class="flex items-center justify-between">
           <div class="flex-1">
             <h3 class="font-semibold">Instalar App</h3>
@@ -34,6 +34,10 @@ import { PwaService } from '../../services/pwa.service';
 })
 export class PwaInstallPromptComponent {
   protected pwaService = inject(PwaService);
+
+  isMobile(): boolean {
+    return typeof window !== 'undefined' && window.innerWidth < 768;
+  }
 
   install(): void {
     this.pwaService.installPwa();
