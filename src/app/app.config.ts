@@ -18,8 +18,8 @@ import { environment } from '../environments/environment.development';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    /*  provideZoneChangeDetection({ eventCoalescing: true }), */
-    provideZonelessChangeDetection(),
+    provideZoneChangeDetection({ eventCoalescing: true }),
+    /* provideZonelessChangeDetection(), */
     provideRouter(routes),
     provideCharts(withDefaultRegisterables()),
     provideFirebaseApp(() => initializeApp(environment.firebaseConfig)),
