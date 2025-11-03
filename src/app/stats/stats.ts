@@ -1,6 +1,5 @@
 import {
   Component,
-  ChangeDetectionStrategy,
   signal,
   computed,
   viewChild,
@@ -27,7 +26,6 @@ interface ChartDataPoint {
   imports: [CommonModule, BaseChartDirective, Sidebar],
   templateUrl: './stats.html',
   styleUrl: './stats.css',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Stats implements AfterViewInit, OnInit {
   private router = inject(Router);

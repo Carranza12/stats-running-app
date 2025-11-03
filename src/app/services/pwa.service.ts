@@ -12,11 +12,10 @@ export class PwaService {
   public updateAvailable = signal(false);
 
   constructor(private swUpdate: SwUpdate) {
-    this.initPwaFeatures();
+   // this.initPwaFeatures();
   }
 
   private initPwaFeatures(): void {
-    console.log('PWA: Inicializando características PWA');
 
     // Verificar soporte del navegador
     const hasServiceWorker = 'serviceWorker' in navigator;
@@ -252,10 +251,7 @@ export class PwaService {
       userEngaged: true // Asumimos que el usuario está engaged si llegó aquí
     };
 
-    console.log('PWA: Criterios de instalación:', checks);
-
     const allCriteriaMet = Object.values(checks).every(criterion => criterion === true);
-    console.log('PWA: Todos los criterios cumplidos:', allCriteriaMet);
 
     if (!allCriteriaMet) {
       console.warn('PWA: Algunos criterios no se cumplen:', Object.entries(checks).filter(([_, value]) => !value));
@@ -263,25 +259,20 @@ export class PwaService {
 
     // Intentar forzar el evento si no tenemos prompt pero cumplimos criterios
     if (allCriteriaMet && !this.deferredPrompt) {
-      console.log('PWA: Intentando forzar verificación de instalación...');
+    
 
       // Verificar si el manifest es válido
       this.checkManifest().then(manifest => {
-        console.log('PWA: Manifest válido para instalación');
+        
 
         // Verificar que tenemos los iconos requeridos
         const hasRequiredIcons = manifest.icons && manifest.icons.some((icon: any) =>
           icon.sizes && (icon.sizes.includes('192x192') || icon.sizes.includes('512x512'))
         );
 
-        console.log('PWA: Tiene iconos requeridos:', hasRequiredIcons);
 
         if (hasRequiredIcons) {
-          console.log('PWA: Todos los criterios cumplidos pero no hay prompt. Posibles causas:');
-          console.log('PWA: 1. Usuario ya rechazó instalación anteriormente');
-          console.log('PWA: 2. App ya instalada (verificar standalone mode)');
-          console.log('PWA: 3. Navegador considera que no es momento apropiado');
-          console.log('PWA: 4. Problema con el timing del evento');
+       
         }
       }).catch(error => {
         console.error('PWA: Manifest inválido:', error);
@@ -295,7 +286,7 @@ export class PwaService {
       return;
     }
 
-    console.log('PWA: Verificación periódica de instalación...');
+    
 
     // Verificar criterios básicos
     const checks = {
@@ -310,7 +301,6 @@ export class PwaService {
     const allCriteriaMet = Object.values(checks).every(criterion => criterion === true);
 
     if (allCriteriaMet && !this.canInstall()) {
-      console.log('PWA: Todos los criterios cumplidos pero no hay prompt. Forzando canInstall = true');
       // Forzar canInstall = true si todos los criterios están cumplidos
       // Esto es una solución temporal para navegadores que no disparan el evento
       this.canInstall.set(true);

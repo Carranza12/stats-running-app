@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal, OnInit, HostListener } from '@angular/core';
+import { Component, inject, signal, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
@@ -9,18 +9,12 @@ import { NetworkStatusService } from '../services/network-status.service';
 import { PwaService } from '../services/pwa.service';
 import { Training } from '../services/training.service';
 
-interface TrainingStep {
-  title: string;
-  description: string;
-}
-
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [CommonModule, TrainingModalComponent, Sidebar],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardComponent implements OnInit {
   private authService = inject(AuthService);
@@ -28,29 +22,29 @@ export class DashboardComponent implements OnInit {
   private trainingService = inject(TrainingService);
   private networkStatus = inject(NetworkStatusService);
   public pwaService = inject(PwaService);
-  
+
   showSidebar = signal(false);
   showTrainingModal = signal(false);
   showFabMenu = signal(false);
   editTrainingData = signal<any>(null);
 
-  private isDesktop(): boolean {
+  private isMobile(): boolean {
     if (typeof window !== 'undefined') {
-      return window.innerWidth >= 768; // md breakpoint
+      return window.innerWidth < 768; // md breakpoint
     }
-    return false;
+    return true; // Asumir móvil por defecto si no hay window
   }
 
   userName = signal('Nuevo Usuario');
   profilePhoto = signal<string>('');
   runnerType = signal('Principiante');
   weeklyGoal = signal(25);
-  
+
   // Estado de datos
   isOffline = signal<boolean>(false);
   dataFromCache = signal<boolean>(false);
-  isDesktopView = signal<boolean>(false);
-  
+  isMobileView = signal<boolean>(true);
+
   // Datos dinámicos calculados desde entrenamientos
   userData = signal({
     streak: '0 días corriendo seguidos',
@@ -82,23 +76,7 @@ export class DashboardComponent implements OnInit {
   });
 
   toggleSidebar() {
-    if (this.showSidebar()) {
-      const backdrop = document.querySelector('.sidebar-backdrop-enter');
-      const sidebar = document.querySelector('.sidebar-enter');
-      
-      if (backdrop && sidebar) {
-        backdrop.classList.add('animate-reverse');
-        sidebar.classList.add('animate-reverse');
-        
-        setTimeout(() => {
-          this.showSidebar.set(false);
-          backdrop.classList.remove('animate-reverse');
-          sidebar.classList.remove('animate-reverse');
-        }, 300);
-      }
-    } else {
-      this.showSidebar.set(true);
-    }
+    this.showSidebar.update(v => !v);
   }
 
   toggleFabMenu() {
@@ -150,8 +128,7 @@ export class DashboardComponent implements OnInit {
   }
 
   ngOnInit() {
-    // Inicializar estado desktop
-    this.isDesktopView.set(this.isDesktop());
+    this.isMobileView.set(this.isMobile());
 
     // Suscribirse al estado de conexión
     this.networkStatus.online$.subscribe(isOnline => {
@@ -160,7 +137,7 @@ export class DashboardComponent implements OnInit {
 
     this.loadProfile();
     this.loadTrainingStats();
-    
+
     // Revisar si hay un entrenamiento para editar
     const editData = localStorage.getItem('editTraining');
     if (editData) {
@@ -282,12 +259,12 @@ export class DashboardComponent implements OnInit {
     };
 
     return finalStats;
-  }  private calculateStreak(trainings: Training[]): number {
+  } private calculateStreak(trainings: Training[]): number {
     if (trainings.length === 0) return 0;
 
     // Ordenar por fecha descendente
     const sortedTrainings = trainings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    
+
     let streak = 0;
     let currentDate = new Date();
     currentDate.setHours(0, 0, 0, 0);
@@ -321,7 +298,7 @@ export class DashboardComponent implements OnInit {
     // Usar el objetivo semanal configurado por el usuario
     const goal = this.weeklyGoal();
     const percentage = Math.min(Math.round((currentDistance / goal) * 100), 100);
-    
+
     return {
       current: Math.round(currentDistance * 10) / 10,
       goal: goal,
@@ -332,7 +309,7 @@ export class DashboardComponent implements OnInit {
   formatDuration(totalMinutes: number): string {
     const hours = Math.floor(totalMinutes / 60);
     const minutes = Math.round(totalMinutes % 60);
-    
+
     if (hours > 0 && minutes > 0) {
       return `${hours}h ${minutes}m`;
     } else if (hours > 0) {

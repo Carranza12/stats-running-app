@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Firestore, collection, query, orderBy, limit, getDocs, startAfter, QueryDocumentSnapshot, where } from '@angular/fire/firestore';
@@ -25,7 +25,6 @@ interface TrainingWithLaps extends Omit<Training, 'laps'> {
   imports: [CommonModule, Sidebar],
   templateUrl: './training-history.html',
   styleUrl: './training-history.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TrainingHistoryComponent {
   private firestore = inject(Firestore);

@@ -1,154 +1,161 @@
 <div class="flex h-screen bg-black text-white">
   <!-- Desktop/Tablet Sidebar -->
-  <app-sidebar
-    [userName]="userName()"
-    [profilePhoto]="profilePhoto()"
-    [runnerType]="runnerType()"
-    (logout)="logout()">
+    <!-- Sidebar (Desktop and Mobile) -->
+  <app-sidebar [userName]="userName()" [profilePhoto]="profilePhoto()" [runnerType]="runnerType()" [isMobile]="isMobileView()" [isOpen]="showSidebar()"
+    (closeMobileSidebar)="toggleSidebar()" (logout)="logout()">
   </app-sidebar>
 
   <!-- Main Content Area -->
   <div class="flex-1 flex flex-col min-w-0">
-  <app-training-modal 
-    [showModal]="showTrainingModal()"
-    [editData]="editTrainingData()"
-    (onClose)="closeTrainingModal()"
-    (onSave)="handleTrainingSave($event)"
-  />
+    <app-training-modal [showModal]="showTrainingModal()" [editData]="editTrainingData()"
+      (onClose)="closeTrainingModal()" (onSave)="handleTrainingSave($event)" />
 
-  <!-- Scrollable Content Area -->
-  <div class="flex-1 overflow-y-auto">
-    <!-- Content wrapper with padding for fixed bottom nav on mobile -->
-    <div class="pb-20 md:pb-6 p-4 md:p-6 lg:p-8">
-    <!-- Header con stats - Compacto en desktop -->
-    <header class="bg-gradient-to-b from-gray-900 to-gray-800 rounded-2xl p-4 md:p-6 mb-6 max-w-4xl xl:max-w-6xl mx-auto">
-    <!-- Avatar and Menu - Solo visible en mobile -->
-    <div class="flex md:hidden items-center justify-between mb-6">
+    <!-- Scrollable Content Area -->
+    <div class="flex-1 overflow-y-auto">
+      <!-- Content wrapper with padding for fixed bottom nav on mobile -->
+      <div class="pb-20 md:pb-6 p-4 md:p-6 lg:p-8">
+        <!-- Header con stats - Compacto en desktop -->
+        <header
+          class="bg-gradient-to-b from-gray-900 to-gray-800 rounded-2xl p-4 md:p-6 mb-6 max-w-4xl xl:max-w-6xl mx-auto">
+          <!-- Avatar and Menu - Solo visible en mobile -->
+          <div class="flex md:hidden items-center justify-between mb-6">
             <div class="flex items-center space-x-4">
-        <img 
-          class="h-12 w-12 rounded-full object-cover" 
-          [src]="profilePhoto() || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiMzNzQxNTEiLz4KPHBhdGggZD0iTTIwIDIwQzIyLjc2MTQgMjAgMjUgMTcuNzYxNCAyNSAxNUMyNSAyMi4yMzg2IDIyLjIzODYgMjUgMjAgMjVDMTcuNzYxNCAyNSAxNSAyMi4yMzg2IDE1IDIwQzE1IDE3Ljc2MTQgMTcuNzYxNCAyMCAxNy43NjE0IDIwWk0yMCAyNUMyMS4xMDQ2IDI1IDIyIDI0LjEwNDYgMjIgMjNDMjIgMjEuODk1NCAyMS4xMDQ2IDIxIDIwIDIxQzE4Ljg5NTQgMjEgMTggMjEuODk1NCAxOCAyM0MxOCAyNC4xMDQ2IDE4Ljg5NTQgMjUgMjAgMjVaIiBmaWxsPSIjOWNhM2FmIi8+Cjwvc3ZnPgo='" 
-          alt="Foto de perfil"
-        >
-        <div>
-          <h1 class="text-xl font-semibold tracking-tight">{{userName()}}</h1>
-          <p class="text-gray-400 text-sm font-medium">Corredor {{runnerType()}}</p>
-        </div>
-      </div>
-      <button (click)="toggleSidebar()" class="text-gray-400 hover:text-white">
-        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-        </svg>
-      </button>
-    </div>
-
-    <!-- Desktop Header Title -->
-    <div class="hidden md:block mb-6">
-      <h1 class="text-2xl lg:text-3xl font-bold tracking-tight">¡Hola! ¿Listo para continuar tu racha?</h1>
-    </div>
-
-    <!-- Streak Section -->
-    <div class="mb-6 md:hidden">
-      <h2 class="text-lg font-semibold tracking-tight mb-2">¡Hola! ¿Listo para continuar tu racha?</h2>
-      <p class="text-gray-400 text-sm font-medium">{{userData().streak}}</p>
-      <p class="text-gray-400 text-sm font-medium">{{userData().target.current}}KM de {{userData().target.goal}}KM objetivo</p>
-      
-      <!-- Indicador de estado offline/cache -->
-      @if (isOffline() || dataFromCache()) {
-        <div class="mt-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-900/50 text-amber-300 border border-amber-700/50">
-          @if (isOffline()) {
-            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-12.728 12.728m0 0L5.636 18.364m12.728-12.728L18.364 5.636zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h2v2h-2v-2zm0-10h2v8h-2V7z" />
-            </svg>
-            Sin conexión - Datos guardados
-          } @else {
-            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            Sin conexión
-          }
-        </div>
-      }
-    </div>
-
-    <!-- Stats Grid -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-3 gap-4 md:gap-6 mb-8">
-      <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 md:p-6">
-        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Distancia Total</span>
-        <div class="flex items-end justify-between mt-2">
-          <span class="text-2xl md:text-3xl font-bold tracking-tight">{{userData().stats.totalDistance}}km</span>
-          <div class="flex items-center text-green-500">
-            <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
-            </svg>
-            <span class="text-sm ml-1">0.6</span>
+              <img class="h-12 w-12 rounded-full object-cover"
+                [src]="profilePhoto() || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiMzNzQxNTEiLz4KPHBhdGggZD0iTTIwIDIwQzIyLjc2MTQgMjAgMjUgMTcuNzYxNCAyNSAxNUMyNSAyMi4yMzg2IDIyLjIzODYgMjUgMjAgMjVDMTcuNzYxNCAyNSAxNSAyMi4yMzg2IDE1IDIwQzE1IDE3Ljc2MTQgMTcuNzYxNCAyMCAxNy43NjE0IDIwWk0yMCAyNUMyMS4xMDQ2IDI1IDIyIDI0LjEwNDYgMjIgMjNDMjIgMjEuODk1NCAyMS4xMDQ2IDIxIDIwIDIxQzE4Ljg5NTQgMjEgMTggMjEuODk1NCAxOCAyM0MxOCAyNC4xMDQ2IDE4Ljg5NTQgMjUgMjAgMjVaIiBmaWxsPSIjOWNhM2FmIi8+Cjwvc3ZnPgo='"
+                alt="Foto de perfil">
+              <div>
+                <h1 class="text-xl font-semibold tracking-tight">{{userName()}}</h1>
+                <p class="text-gray-400 text-sm font-medium">Corredor {{runnerType()}}</p>
+              </div>
+            </div>
+            <button type="button" (click)="toggleSidebar()" class="text-gray-400 hover:text-white">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+              </svg>
+            </button>
           </div>
-        </div>
-      </div>
-      
-      <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 md:p-6">
-        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Mejor Distancia</span>
-        <div class="flex items-end justify-between mt-2">
-          <span class="text-2xl md:text-3xl font-bold tracking-tight">{{userData().stats.peakDistance}}km</span>
-          <div class="flex items-center text-green-500">
-            <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-            </svg>
-          </div>
-        </div>
-      </div>
 
-      <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 md:p-6">
-        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Entrenamientos</span>
-        <div class="flex items-end justify-between mt-2">
-          <span class="text-2xl md:text-3xl font-bold tracking-tight">{{userData().stats.totalTrainings}}</span>
-          <div class="flex items-center text-blue-500">
-            <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-            </svg>
+          <!-- Desktop Header Title -->
+          <div class="hidden md:block mb-6">
+            <h1 class="text-2xl lg:text-3xl font-bold tracking-tight">¡Hola! ¿Listo para continuar tu racha?</h1>
           </div>
-        </div>
-      </div>
 
-      <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 md:p-6">
-        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Tiempo Total</span>
-        <div class="flex items-end justify-between mt-2">
-          <span class="text-2xl md:text-3xl font-bold tracking-tight">{{formatDuration(userData().stats.totalDuration)}}</span>
-          <div class="flex items-center text-purple-500">
-            <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+          <!-- Streak Section -->
+          <div class="mb-6 md:hidden">
+            <h2 class="text-lg font-semibold tracking-tight mb-2">¡Hola! ¿Listo para continuar tu racha?</h2>
+            <p class="text-gray-400 text-sm font-medium">{{userData().streak}}</p>
+            <p class="text-gray-400 text-sm font-medium">{{userData().target.current}}KM de {{userData().target.goal}}KM
+              objetivo</p>
+
+            <!-- Indicador de estado offline/cache -->
+            @if (isOffline() || dataFromCache()) {
+            <div
+              class="mt-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-900/50 text-amber-300 border border-amber-700/50">
+              @if (isOffline()) {
+              <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M18.364 5.636l-12.728 12.728m0 0L5.636 18.364m12.728-12.728L18.364 5.636zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h2v2h-2v-2zm0-10h2v8h-2V7z" />
+              </svg>
+              Sin conexión - Datos guardados
+              } @else {
+              <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Sin conexión
+              }
+            </div>
+            }
           </div>
-        </div>
-      </div>
-    </div>
-    <!-- Desktop Streak and Status -->
-        <!-- Desktop Streak and Status -->
-    <div class="hidden md:flex items-center justify-between mb-6">
-      <div>
-        <p class="text-gray-400 text-sm font-medium">{{userData().streak}}</p>
-        <p class="text-gray-400 text-sm font-medium">{{userData().target.current}}KM de {{userData().target.goal}}KM objetivo</p>
-      </div>
-      
-      <!-- Indicador de estado offline/cache -->
-      @if (isOffline() || dataFromCache()) {
-        <div class="inline-flex items-center px-3 py-2 rounded-full text-sm font-medium bg-amber-900/50 text-amber-300 border border-amber-700/50">
-          @if (isOffline()) {
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-12.728 12.728m0 0L5.636 18.364m12.728-12.728L18.364 5.636zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h2v2h-2v-2zm0-10h2v8h-2V7z" />
-            </svg>
-            Sin conexión - Datos guardados
-          } @else {
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            Sin conexión
-          }
-        </div>
-      }
-    </div>
-    </header>
- <!--  <section class="px-4 md:px-6 mt-6 max-w-4xl xl:max-w-6xl mx-auto">
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-3 gap-4 md:gap-6 mb-8">
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 md:p-6">
+              <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Distancia Total</span>
+              <div class="flex items-end justify-between mt-2">
+                <span class="text-2xl md:text-3xl font-bold tracking-tight">{{userData().stats.totalDistance}}km</span>
+                <div class="flex items-center text-green-500">
+                  <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                  </svg>
+                  <span class="text-sm ml-1">0.6</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 md:p-6">
+              <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Mejor Distancia</span>
+              <div class="flex items-end justify-between mt-2">
+                <span class="text-2xl md:text-3xl font-bold tracking-tight">{{userData().stats.peakDistance}}km</span>
+                <div class="flex items-center text-green-500">
+                  <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 md:p-6">
+              <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Entrenamientos</span>
+              <div class="flex items-end justify-between mt-2">
+                <span class="text-2xl md:text-3xl font-bold tracking-tight">{{userData().stats.totalTrainings}}</span>
+                <div class="flex items-center text-blue-500">
+                  <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 md:p-6">
+              <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Tiempo Total</span>
+              <div class="flex items-end justify-between mt-2">
+                <span
+                  class="text-2xl md:text-3xl font-bold tracking-tight">{{formatDuration(userData().stats.totalDuration)}}</span>
+                <div class="flex items-center text-purple-500">
+                  <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Desktop Streak and Status -->
+          <!-- Desktop Streak and Status -->
+          <div class="hidden md:flex items-center justify-between mb-6">
+            <div>
+              <p class="text-gray-400 text-sm font-medium">{{userData().streak}}</p>
+              <p class="text-gray-400 text-sm font-medium">{{userData().target.current}}KM de
+                {{userData().target.goal}}KM objetivo</p>
+            </div>
+
+            <!-- Indicador de estado offline/cache -->
+            @if (isOffline() || dataFromCache()) {
+            <div
+              class="inline-flex items-center px-3 py-2 rounded-full text-sm font-medium bg-amber-900/50 text-amber-300 border border-amber-700/50">
+              @if (isOffline()) {
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M18.364 5.636l-12.728 12.728m0 0L5.636 18.364m12.728-12.728L18.364 5.636zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h2v2h-2v-2zm0-10h2v8h-2V7z" />
+              </svg>
+              Sin conexión - Datos guardados
+              } @else {
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Sin conexión
+              }
+            </div>
+            }
+          </div>
+        </header>
+        <!--  <section class="px-4 md:px-6 mt-6 max-w-4xl xl:max-w-6xl mx-auto">
     <h3 class="text-lg md:text-xl font-semibold tracking-tight mb-4 md:mb-6">Próximos Eventos</h3>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
@@ -199,28 +206,18 @@
       </div>
     </div>
   </section> -->
+      </div>
     </div>
-  </div>
-  <!-- End scrollable content -->
+    <!-- End scrollable content -->
 
-  <!-- Mobile Sidebar -->
-  <app-sidebar
-    *ngIf="showSidebar()"
-    [userName]="userName()"
-    [profilePhoto]="profilePhoto()"
-    [runnerType]="runnerType()"
-    [isMobile]="true"
-    (closeMobileSidebar)="toggleSidebar()"
-    (logout)="logout()">
-  </app-sidebar>
 
-  <!-- Floating Action Button -->
-  <div class="fixed bottom-20 right-6 z-40">
-    <!-- Submenu -->
-    @if (showFabMenu()) {
+    <!-- Floating Action Button -->
+    <div class="fixed bottom-20 right-6 z-40">
+      <!-- Submenu -->
+      @if (showFabMenu()) {
       <div class="fab-menu mb-4 space-y-2">
         <button (click)="openNewTraining()"
-                class="fab-menu-item flex items-center justify-end w-full bg-blue-500 hover:bg-blue-600 text-white px-4 py-3 rounded-lg shadow-lg transition-all duration-300 ease-out min-w-[160px] transform hover:scale-105">
+          class="fab-menu-item flex items-center justify-end w-full bg-blue-500 hover:bg-blue-600 text-white px-4 py-3 rounded-lg shadow-lg transition-all duration-300 ease-out min-w-[160px] transform hover:scale-105">
           <span class="text-sm font-medium mr-2">Nuevo entrenamiento</span>
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -234,72 +231,62 @@
           </svg>
         </button> -->
       </div>
-    }
+      }
 
-    <!-- FAB Button -->
-    <button (click)="toggleFabMenu()"
-            class="fab-button w-14 h-14 bg-blue-500 rounded-full shadow-lg flex items-center justify-center hover:bg-blue-600 transition-all duration-300 ease-in-out transform hover:scale-110 active:scale-95 relative overflow-hidden">
-      <!-- Plus Icon -->
-      @if (!showFabMenu()) {
-        <svg class="w-6 h-6 text-white transition-opacity duration-300"
-             fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <!-- FAB Button -->
+      <button (click)="toggleFabMenu()"
+        class="fab-button w-14 h-14 bg-blue-500 rounded-full shadow-lg flex items-center justify-center hover:bg-blue-600 transition-all duration-300 ease-in-out transform hover:scale-110 active:scale-95 relative overflow-hidden">
+        <!-- Plus Icon -->
+        @if (!showFabMenu()) {
+        <svg class="w-6 h-6 text-white transition-opacity duration-300" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
         </svg>
-      }
-      <!-- X Icon -->
-      @if (showFabMenu()) {
-        <svg class="w-6 h-6 text-white transition-opacity duration-300"
-             fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        }
+        <!-- X Icon -->
+        @if (showFabMenu()) {
+        <svg class="w-6 h-6 text-white transition-opacity duration-300" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>
-      }
-      <!-- Ripple effect -->
-      <span class="absolute inset-0 rounded-full bg-white opacity-0 hover:opacity-20 transition-opacity duration-300"></span>
-    </button>
-  </div>
+        }
+        <!-- Ripple effect -->
+        <span
+          class="absolute inset-0 rounded-full bg-white opacity-0 hover:opacity-20 transition-opacity duration-300"></span>
+      </button>
+    </div>
 
-  <!-- Bottom Navigation - Only on mobile -->
-  @if (!showTrainingModal()) {
+    <!-- Bottom Navigation - Only on mobile -->
+    @if (!showTrainingModal()) {
     <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-gray-900/95 backdrop-blur-lg border-t border-gray-800 z-50">
       <div class="flex justify-around items-center py-3 px-4">
         <button class="p-2 text-blue-500">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
           </svg>
         </button>
         <button (click)="goToStats()" class="p-2 text-gray-500 hover:text-blue-500 transition-colors">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
           </svg>
         </button>
         <button (click)="goToTrainingHistory()" class="p-2 text-gray-500 hover:text-blue-500 transition-colors">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
           </svg>
         </button>
-      <div class="relative">
-        <button (click)="goToProfile()" class="p-2 text-gray-500 hover:text-blue-500 transition-colors">
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-        </button>
-      </div>
+        <div class="relative">
+          <button (click)="goToProfile()" class="p-2 text-gray-500 hover:text-blue-500 transition-colors">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </button>
+        </div>
       </div>
     </nav>
-  }
-</div>
-
-<!-- Custom Install Button - Desktop Only -->
-<!-- @if (pwaService.canShowInstallButton() && isDesktopView()) {
-<div class="fixed bottom-6 right-6 z-40">
-  <button
-    (click)="installPwa()"
-    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg shadow-lg flex items-center space-x-2 transition-all duration-200 hover:shadow-xl"
-  >
-    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-    </svg>
-    <span class="font-medium">Instalar App</span>
-  </button>
-</div>
-} -->
+    }
+  </div>

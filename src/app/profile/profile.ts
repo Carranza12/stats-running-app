@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal, OnInit, HostListener, computed } from '@angular/core';
+import { Component, inject, signal, OnInit, HostListener, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
@@ -37,7 +37,6 @@ interface ProfileData {
   imports: [CommonModule, RouterModule, ReactiveFormsModule, Sidebar],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfileComponent implements OnInit {
   private authService = inject(AuthService);

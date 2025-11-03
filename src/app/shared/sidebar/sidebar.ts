@@ -1,4 +1,4 @@
-import { Component, input, output, inject, computed, signal } from '@angular/core';
+import { Component, input, output, inject, computed, signal, viewChild, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 
 @Component({
@@ -16,6 +16,7 @@ export class Sidebar {
   profilePhoto = input<string>('');
   runnerType = input<string>('Principiante');
   isMobile = input<boolean>(false);
+  isOpen = input<boolean>(false);
 
   // Outputs para eventos del componente padre
   closeMobileSidebar = output<void>();
@@ -23,6 +24,10 @@ export class Sidebar {
 
   // Estado del modal de confirmación
   showLogoutModal = signal(false);
+
+  // ViewChild para elementos del DOM
+  private backdrop = viewChild<ElementRef>('sidebarBackdropEnter');
+  private sidebar = viewChild<ElementRef>('sidebarEnter');
 
   // Estado activo basado en la ruta actual
   isDashboardActive = computed(() => this.router.url === '/dashboard');
@@ -41,7 +46,9 @@ export class Sidebar {
   }
 
   constructor() {
-    // Debug logging removed
+    // Constructor vacío - sin logs de debug
+    console.log("isOpen:", this.isOpen());
+    console.log("this.isMobile:", this.isMobile());
   }
 
   goToTrainingHistory() {
@@ -71,5 +78,29 @@ export class Sidebar {
 
   cancelLogout() {
     this.showLogoutModal.set(false);
+  }
+
+  // Método para manejar el toggle del sidebar móvil
+  toggleSidebar() {
+    console.log("toggle sidebar....")
+    if (this.isOpen()) {
+      // Cerrar con animación
+      const backdropEl = this.backdrop()?.nativeElement;
+      const sidebarEl = this.sidebar()?.nativeElement;
+
+      if (backdropEl && sidebarEl) {
+        backdropEl.classList.add('animate-reverse');
+        sidebarEl.classList.add('animate-reverse');
+
+        setTimeout(() => {
+          this.closeMobileSidebar.emit(); // Notificar al padre para cambiar isOpen
+          backdropEl.classList.remove('animate-reverse');
+          sidebarEl.classList.remove('animate-reverse');
+        }, 300);
+      }
+    } else {
+      // Abrir (el padre maneja setear isOpen a true)
+      this.closeMobileSidebar.emit(); // Placeholder, el padre lo maneja
+    }
   }
 }

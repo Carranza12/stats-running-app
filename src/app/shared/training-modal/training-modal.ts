@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Firestore, collection, addDoc, doc, updateDoc } from '@angular/fire/firestore';
@@ -53,7 +53,6 @@ interface TrainingLap {
   templateUrl: './training-modal.html',
   styleUrls: ['./training-modal.css'],
   imports: [CommonModule, FormsModule],
-  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TrainingModalComponent {
   showModal = input<boolean>(false);
