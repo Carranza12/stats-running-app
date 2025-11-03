@@ -1,8 +1,9 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject, signal, computed, Injector, runInInjectionContext } from '@angular/core';
 import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, User, authState, updateProfile as updateFirebaseProfile } from '@angular/fire/auth';
 import { Firestore, doc, setDoc, updateDoc, getDoc } from '@angular/fire/firestore';
 import { Storage, ref, uploadBytes, getDownloadURL } from '@angular/fire/storage';
 import { Observable, map } from 'rxjs';
+import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { NetworkStatusService } from './network-status.service';
 
 @Injectable({
@@ -13,29 +14,24 @@ export class AuthService {
   private firestore = inject(Firestore);
   private storage = inject(Storage);
   private networkStatus = inject(NetworkStatusService);
+  private injector = inject(Injector);
 
   // Cache para perfil de usuario
   private profileCache = new Map<string, { data: any, timestamp: number }>();
   private readonly PROFILE_CACHE_DURATION = 10 * 60 * 1000; // 10 minutos
 
-  currentUser = signal<User | null>(null);
-  readonly isAuthenticated$: Observable<boolean>;
-
-  constructor() {
-    // Observable de estado de autenticación
-    this.isAuthenticated$ = authState(this.auth).pipe(
-      map(user => !!user)
-    );
-
-    // Signal para el usuario actual
-    this.auth.onAuthStateChanged((user) => {
-      this.currentUser.set(user);
-    });
-  }
+  currentUser = toSignal(
+    runInInjectionContext(this.injector, () => authState(this.auth)),
+    { initialValue: null }
+  );
+  isAuthenticated = computed(() => !!this.currentUser());
+  readonly isAuthenticated$ = toObservable(this.isAuthenticated);
 
   async login(email: string, password: string) {
     try {
-      const userCredential = await signInWithEmailAndPassword(this.auth, email, password);
+      const userCredential = await runInInjectionContext(this.injector, () => 
+        signInWithEmailAndPassword(this.auth, email, password)
+      );
       return userCredential.user;
     } catch (error: any) {
       throw this.handleAuthError(error);
@@ -44,15 +40,19 @@ export class AuthService {
 
   async register(email: string, password: string, displayName: string) {
     try {
-      const userCredential = await createUserWithEmailAndPassword(this.auth, email, password);
+      const userCredential = await runInInjectionContext(this.injector, () => 
+        createUserWithEmailAndPassword(this.auth, email, password)
+      );
       const user = userCredential.user;
 
       // Create user document in Firestore
-      await setDoc(doc(this.firestore, 'users', user.uid), {
-        email,
-        displayName,
-        createdAt: new Date()
-      });
+      await runInInjectionContext(this.injector, () => 
+        setDoc(doc(this.firestore, 'users', user.uid), {
+          email,
+          displayName,
+          createdAt: new Date()
+        })
+      );
 
       return user;
     } catch (error: any) {
@@ -62,7 +62,7 @@ export class AuthService {
 
   async logout() {
     try {
-      await signOut(this.auth);
+      await runInInjectionContext(this.injector, () => signOut(this.auth));
     } catch (error: any) {
       throw this.handleAuthError(error);
     }
@@ -80,15 +80,19 @@ export class AuthService {
     trainingZones?: any;
   }) {
     try {
-      const userRef = doc(this.firestore, 'users', userId);
-      await updateDoc(userRef, {
-        ...data,
-        updatedAt: new Date()
+      await runInInjectionContext(this.injector, async () => {
+        const userRef = doc(this.firestore, 'users', userId);
+        await updateDoc(userRef, {
+          ...data,
+          updatedAt: new Date()
+        });
       });
 
       // Update Firebase Auth profile if displayName changed
       if (data.displayName && this.currentUser()) {
-        await updateFirebaseProfile(this.currentUser()!, { displayName: data.displayName });
+        await runInInjectionContext(this.injector, () => 
+          updateFirebaseProfile(this.currentUser()!, { displayName: data.displayName })
+        );
       }
     } catch (error: any) {
       throw new Error('Error al actualizar el perfil');
@@ -118,8 +122,10 @@ export class AuthService {
     }
 
     try {
-      const userRef = doc(this.firestore, 'users', userId);
-      const userSnap = await getDoc(userRef);
+      const userSnap = await runInInjectionContext(this.injector, async () => {
+        const userRef = doc(this.firestore, 'users', userId);
+        return getDoc(userRef);
+      });
 
       if (userSnap.exists()) {
         const profileData = userSnap.data();
@@ -143,9 +149,12 @@ export class AuthService {
 
   async uploadProfilePhoto(userId: string, file: File): Promise<string> {
     try {
-      const storageRef = ref(this.storage, `profile-photos/${userId}`);
-      const snapshot = await uploadBytes(storageRef, file);
-      const downloadURL = await getDownloadURL(snapshot.ref);
+      const snapshot = await runInInjectionContext(this.injector, () => 
+        uploadBytes(ref(this.storage, `profile-photos/${userId}`), file)
+      );
+      const downloadURL = await runInInjectionContext(this.injector, () => 
+        getDownloadURL(snapshot.ref)
+      );
       return downloadURL;
     } catch (error: any) {
       throw new Error('Error al subir la foto de perfil');

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal, computed, Injector, runInInjectionContext } from '@angular/core';
 import {
   Firestore,
   collection,
@@ -84,6 +84,7 @@ interface CacheEntry {
 export class TrainingService {
   private firestore = inject(Firestore);
   private networkStatus = inject(NetworkStatusService);
+  private injector = inject(Injector);
 
   // Cache system
   private cache = new Map<string, CacheEntry>();
@@ -144,19 +145,21 @@ export class TrainingService {
     }
 
     // Create new query
-    const collectionRef = collection(this.firestore, collectionName);
-    let q = query(collectionRef, where('user_id', '==', userId), ...queryConstraints);
+    const collectionRef = runInInjectionContext(this.injector, () => collection(this.firestore, collectionName));
+    let q = runInInjectionContext(this.injector, () => query(collectionRef, where('user_id', '==', userId), ...queryConstraints));
 
     // Setup realtime listener
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      // Invalidate cache for this user and collection
-      this.invalidateUserCache(userId);
+    const unsubscribe = runInInjectionContext(this.injector, () => 
+      onSnapshot(q, (snapshot) => {
+        // Invalidate cache for this user and collection
+        this.invalidateUserCache(userId);
 
-      // Notify subscribers about changes
-      this.notifyDataChanges(userId);
-    }, (error) => {
-      console.error(`❌ Error en listener de ${collectionName}:`, error);
-    });
+        // Notify subscribers about changes
+        this.notifyDataChanges(userId);
+      }, (error) => {
+        console.error(`❌ Error en listener de ${collectionName}:`, error);
+      })
+    );
 
     this.realtimeListeners.set(listenerKey, unsubscribe);
   }
@@ -207,22 +210,22 @@ export class TrainingService {
       return from(Promise.resolve(cachedData));
     }
 
-    const trainingsRef = collection(this.firestore, 'trainings');
-    const q = query(
+    const trainingsRef = runInInjectionContext(this.injector, () => collection(this.firestore, 'trainings'));
+    const q = runInInjectionContext(this.injector, () => query(
       trainingsRef,
       where('user_id', '==', userId),
       where('date', '>=', startDate),
       where('date', '<=', endDate)
-    );
+    ));
 
     // Setup realtime listener for this query
     this.setupRealtimeListener(userId, 'trainings', [
-      where('date', '>=', startDate),
-      where('date', '<=', endDate)
+      runInInjectionContext(this.injector, () => where('date', '>=', startDate)),
+      runInInjectionContext(this.injector, () => where('date', '<=', endDate))
     ]);
 
     return from(
-      getDocs(q).then(snapshot => {
+      runInInjectionContext(this.injector, () => getDocs(q)).then(snapshot => {
         const trainings = snapshot.docs.map(doc => ({
           id: doc.id,
           ...doc.data()
@@ -285,13 +288,14 @@ export class TrainingService {
 
     // Fetch trainings for each week and sum distances
     const weekPromises = weeks.map((week, index) => {
-      const q = query(
-        collection(this.firestore, 'trainings'),
+      const trainingsRef = runInInjectionContext(this.injector, () => collection(this.firestore, 'trainings'));
+      const q = runInInjectionContext(this.injector, () => query(
+        trainingsRef,
         where('user_id', '==', userId),
         where('date', '>=', week.startDate),
         where('date', '<=', week.endDate)
-      );
-      return getDocs(q).then(snapshot => {
+      ));
+      return runInInjectionContext(this.injector, () => getDocs(q)).then(snapshot => {
         const trainings = snapshot.docs.map(doc => {
           const data = doc.data() as Training;
           // Adjust date from UTC to CDMX (UTC+6 to advance)
@@ -344,23 +348,23 @@ export class TrainingService {
       return from(Promise.resolve(cachedData));
     }
 
-    const trainingsRef = collection(this.firestore, 'trainings');
-    let q = query(
+    const trainingsRef = runInInjectionContext(this.injector, () => collection(this.firestore, 'trainings'));
+    let q = runInInjectionContext(this.injector, () => query(
       trainingsRef,
       where('user_id', '==', userId),
       orderBy('date', 'desc'),
       limit(limitCount)
-    );
+    ));
 
     if (startAfterDoc) {
-      q = query(q, startAfter(startAfterDoc));
+      q = runInInjectionContext(this.injector, () => query(q, startAfter(startAfterDoc)));
     }
 
     // Setup realtime listener for trainings collection
     this.setupRealtimeListener(userId, 'trainings');
 
     return from(
-      getDocs(q).then(snapshot => {
+      runInInjectionContext(this.injector, () => getDocs(q)).then(snapshot => {
         const trainings = snapshot.docs.map(doc => ({
           id: doc.id,
           ...doc.data()

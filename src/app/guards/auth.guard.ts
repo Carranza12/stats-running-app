@@ -1,19 +1,23 @@
-import { inject } from '@angular/core';
+import { inject, Injector, runInInjectionContext } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { AuthService } from '../services/auth.service';
-import { map } from 'rxjs';
+import { Auth, authState } from '@angular/fire/auth';
+import { map, take } from 'rxjs';
 
 export const authGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
-  const authService = inject(AuthService);
+  const auth = inject(Auth);
+  const injector = inject(Injector);
 
-  return authService.isAuthenticated$.pipe(
-    map(isAuthenticated => {
-      if (!isAuthenticated) {
-        router.navigate(['/login']);
-        return false;
-      }
-      return true;
-    })
+  return runInInjectionContext(injector, () => 
+    authState(auth).pipe(
+      take(1), // Esperar al primer valor emitido por Firebase
+      map(user => {
+        if (!user) {
+          router.navigate(['/login']);
+          return false;
+        }
+        return true;
+      })
+    )
   );
 };

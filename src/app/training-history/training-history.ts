@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, Injector, runInInjectionContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Firestore, collection, query, orderBy, limit, getDocs, startAfter, QueryDocumentSnapshot, where } from '@angular/fire/firestore';
@@ -31,6 +31,7 @@ export class TrainingHistoryComponent {
   private router = inject(Router);
   private authService = inject(AuthService);
   private trainingService = inject(TrainingService);
+  private injector = inject(Injector);
 
   trainings = signal<Training[]>([]);
   groupedTrainings = signal<Map<string, Training[]>>(new Map());
@@ -122,15 +123,15 @@ export class TrainingHistoryComponent {
         return;
       }
 
-      const trainingsCollection = collection(this.firestore, 'trainings');
-      const q = query(
+      const trainingsCollection = runInInjectionContext(this.injector, () => collection(this.firestore, 'trainings'));
+      const q = runInInjectionContext(this.injector, () => query(
         trainingsCollection,
         where('user_id', '==', currentUser.uid),
         orderBy('date', 'desc'),
         startAfter(this.lastVisible),
         limit(this.ITEMS_PER_PAGE)
-      );
-      const querySnapshot = await getDocs(q);
+      ));
+      const querySnapshot = await runInInjectionContext(this.injector, () => getDocs(q));
 
       if (querySnapshot.empty) {
         this.hasMore.set(false);

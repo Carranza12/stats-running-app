@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, Injector, runInInjectionContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Firestore, collection, addDoc, doc, updateDoc } from '@angular/fire/firestore';
@@ -65,6 +65,7 @@ export class TrainingModalComponent {
   private authService = inject(AuthService);
   private networkStatus = inject(NetworkStatusService);
   private router = inject(Router);
+  private injector = inject(Injector);
 
   constructor() {
     // Efecto para bloquear/desbloquear el scroll del body
@@ -648,14 +649,14 @@ export class TrainingModalComponent {
     // Para otros tipos de entrenamiento, usar el valor manual del usuario
     
     // Crear o actualizar el documento en Firestore (sin las fotos)
-    const trainingsCollection = collection(this.firestore, 'trainings');
-    let docRef;
+    const trainingsCollection = runInInjectionContext(this.injector, () => collection(this.firestore, 'trainings'));
+    let docRef: any;
     
     if (this.isEditing()) {
       // Edición: actualizar documento existente
       const editData = this.editData();
       docRef = doc(this.firestore, 'trainings', editData.id);
-      await updateDoc(docRef, {
+      await runInInjectionContext(this.injector, () => updateDoc(docRef, {
         user_id: currentUser.uid,
         date: data.date,
         time: data.time,
@@ -698,10 +699,10 @@ export class TrainingModalComponent {
         notes: data.notes,
         photoUrls: editData.photoUrls || [], // Mantener fotos existentes
         updatedAt: new Date().toISOString()
-      });
+      }));
     } else {
       // Creación: crear nuevo documento
-      docRef = await addDoc(trainingsCollection, {
+      docRef = await runInInjectionContext(this.injector, () => addDoc(trainingsCollection, {
         user_id: currentUser.uid,
         date: data.date,
         time: data.time,
@@ -744,7 +745,7 @@ export class TrainingModalComponent {
         notes: data.notes,
         photoUrls: [],
         createdAt: new Date().toISOString()
-      });
+      }));
     }
 
     // Ahora subir las fotos usando el ID del documento
@@ -759,16 +760,16 @@ export class TrainingModalComponent {
       for (const photo of data.photos) {
         // Path: trainings/{training_id}/{filename}
         const storageRef = ref(this.storage, `trainings/${docRef.id}/${photo.name}`);
-        await uploadBytes(storageRef, photo);
-        const url = await getDownloadURL(storageRef);
+        await runInInjectionContext(this.injector, () => uploadBytes(storageRef, photo));
+        const url = await runInInjectionContext(this.injector, () => getDownloadURL(storageRef));
         finalPhotoUrls.push(url);
       }
     }
 
     // Actualizar el documento con las URLs de las fotos
-    await updateDoc(doc(this.firestore, 'trainings', docRef.id), {
+    await runInInjectionContext(this.injector, () => updateDoc(doc(this.firestore, 'trainings', docRef.id), {
       photoUrls: finalPhotoUrls
-    });
+    }));
   }
 
   private loadEditData(data: any) {
