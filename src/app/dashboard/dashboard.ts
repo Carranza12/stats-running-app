@@ -1,20 +1,19 @@
-import { Component, inject, signal, OnInit, HostListener } from '@angular/core';
+import { Component, inject, signal, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../services/auth.service';
+import { AuthService } from '../core/services/auth.service';
 import { Router } from '@angular/router';
-import { TrainingModalComponent } from '../shared/training-modal/training-modal';
-import { Sidebar } from '../shared/sidebar/sidebar';
-import { TrainingService } from '../services/training.service';
-import { NetworkStatusService } from '../services/network-status.service';
-import { PwaService } from '../services/pwa.service';
-import { Training } from '../services/training.service';
+import { TrainingModalComponent, TrainingData } from '../shared/training-modal/training-modal';
+import { TrainingService } from '../core/services/training.service';
+import { NetworkStatusService } from '../core/services/network-status.service';
+import { PwaService } from '../core/services/pwa.service';
+import { Training } from '../core/services/training.service';
 
 @Component({
   selector: 'app-dashboard',
-  standalone: true,
-  imports: [CommonModule, TrainingModalComponent, Sidebar],
+  imports: [CommonModule, TrainingModalComponent],
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './dashboard.css'
 })
 export class DashboardComponent implements OnInit {
   private authService = inject(AuthService);
@@ -156,11 +155,11 @@ export class DashboardComponent implements OnInit {
     try {
       const user = this.authService.currentUser();
       if (user) {
-        const profileData = await this.authService.getProfile(user.uid);
-        this.userName.set(profileData['displayName'] ?? 'Nuevo Usuario');
-        this.profilePhoto.set(profileData['photoURL'] ?? '');
-        this.runnerType.set(this.getRunnerTypeLabel(profileData['runnerType'] ?? 'principiante'));
-        this.weeklyGoal.set(profileData['weeklyGoal'] ?? 25);
+        const profileData = await this.authService.getProfile(user.uid) as Record<string, unknown>;
+        this.userName.set((profileData['displayName'] as string) ?? 'Nuevo Usuario');
+        this.profilePhoto.set((profileData['photoURL'] as string) ?? '');
+        this.runnerType.set(this.getRunnerTypeLabel((profileData['runnerType'] as string) ?? 'principiante'));
+        this.weeklyGoal.set((profileData['weeklyGoal'] as number) ?? 25);
       }
     } catch (error) {
       console.error('Error loading profile:', error);
@@ -323,7 +322,7 @@ export class DashboardComponent implements OnInit {
     this.showTrainingModal.set(false);
   }
 
-  handleTrainingSave(trainingData: any) {
+  handleTrainingSave(trainingData: TrainingData) {
     // Limpiar datos de edición después de guardar
     this.editTrainingData.set(null);
     // El modal se cerrará cuando el usuario haga clic en "Volver al inicio"
@@ -361,7 +360,7 @@ export class DashboardComponent implements OnInit {
         console.log('Instalación no completada:', result.message);
         alert(result.message);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error instalando PWA:', error);
       alert('Error al instalar la aplicación. Revisa la consola para más detalles.');
     }

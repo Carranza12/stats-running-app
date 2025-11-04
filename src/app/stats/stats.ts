@@ -6,14 +6,16 @@ import {
   AfterViewInit,
   OnInit,
   inject,
+  effect,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { BaseChartDirective } from 'ng2-charts';
 import { Chart, ChartConfiguration } from 'chart.js';
-import { TrainingService } from '../services/training.service';
-import { AuthService } from '../services/auth.service';
-import { NetworkStatusService } from '../services/network-status.service';
+import { TrainingService, Training, LapData } from '../core/services/training.service';
+import { AuthService } from '../core/services/auth.service';
+import { NetworkStatusService } from '../core/services/network-status.service';
 import { Sidebar } from '../shared/sidebar/sidebar';
 
 interface ChartDataPoint {
@@ -21,25 +23,32 @@ interface ChartDataPoint {
   value: number;
 }
 
+interface TrainingZones {
+  zone1: { min: number; max: number; name: string; description: string };
+  zone2: { min: number; max: number; name: string; description: string };
+  zone3: { min: number; max: number; name: string; description: string };
+  zone4: { min: number; max: number; name: string; description: string };
+  zone5: { min: number; max: number; name: string; description: string };
+}
+
 @Component({
   selector: 'app-stats',
-  imports: [CommonModule, BaseChartDirective, Sidebar],
+  imports: [CommonModule, BaseChartDirective],
   templateUrl: './stats.html',
-  styleUrl: './stats.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './stats.css'
 })
-export class Stats implements AfterViewInit, OnInit {
+export class Stats {
   private router = inject(Router);
   private trainingService = inject(TrainingService);
   private authService = inject(AuthService);
   private networkStatus = inject(NetworkStatusService);
   
-  isDesktop(): boolean {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth >= 768; // md breakpoint
-    }
-    return false;
-  }
-  
+  // Window width signals
+  windowWidth = signal<number>(0);
+  isDesktop = computed(() => this.windowWidth() >= 768);
+
+  // Chart refs
   weeklyChartRef = viewChild<BaseChartDirective>('weeklyChart');
   yearlyChartRef = viewChild<BaseChartDirective>('yearlyChart');
   zonesChartRef = viewChild<BaseChartDirective>('zonesChart');
@@ -56,17 +65,37 @@ export class Stats implements AfterViewInit, OnInit {
   // Información del perfil del usuario
   userProfile = signal<any>(null);
   trainingZonesEnabled = signal<boolean>(false);
-  userTrainingZones = signal<any>(null);
+  userTrainingZones = signal<TrainingZones | null>(null);
 
   // Estado de conexión
   isOffline = signal<boolean>(false);
 
-  // Propiedades para el sidebar
-  userName = signal('Nuevo Usuario');
-  profilePhoto = signal<string>('');
-  runnerType = signal('Principiante');
-
   totalDistance = signal(1234);
+
+  // Effect para manejar window resize
+  constructor() {
+    effect(() => {
+      const updateWindowWidth = () => {
+        if (typeof window !== 'undefined') {
+          this.windowWidth.set(window.innerWidth);
+        } else {
+          this.windowWidth.set(0); // Default for SSR
+        }
+      };
+
+      // Initialize window width
+      updateWindowWidth();
+
+      // Handle window resize
+      const resizeHandler = () => updateWindowWidth();
+      window.addEventListener('resize', resizeHandler);
+
+      return () => window.removeEventListener('resize', resizeHandler);
+    });
+
+    // Initialize component
+    this.initializeComponent();
+  }
 
   weeklyChartConfig = computed(() => ({
     type: 'line' as const,
@@ -360,11 +389,7 @@ export class Stats implements AfterViewInit, OnInit {
     };
   });
 
-  ngAfterViewInit(): void {
-    // Chart.js se inicializa automáticamente con ng2-charts
-  }
-
-  ngOnInit(): void {
+  private initializeComponent() {
     // Suscribirse al estado de conexión
     this.networkStatus.online$.subscribe(isOnline => {
       this.isOffline.set(!isOnline);
@@ -374,16 +399,14 @@ export class Stats implements AfterViewInit, OnInit {
     if (!userId) return;
 
     // Cargar perfil del usuario para verificar zonas
-    this.authService.getProfile(userId).then(profile => {
+    this.authService.getProfile(userId).then((profile: unknown) => {
+      const profileData = profile as Record<string, unknown>;
       this.userProfile.set(profile);
-      this.trainingZonesEnabled.set(profile['trainingZonesEnabled'] || false);
-      this.userTrainingZones.set(profile['trainingZones'] || null);
-    }).catch(error => {
+      this.trainingZonesEnabled.set((profileData['trainingZonesEnabled'] as boolean) || false);
+      this.userTrainingZones.set((profileData['trainingZones'] as TrainingZones) || null);
+    }).catch((error: unknown) => {
       console.error('❌ Error cargando perfil:', error);
     });
-
-    // Cargar datos del perfil para el sidebar
-    this.loadProfile();
 
     const { startDate, endDate } = this.getCurrentWeekDates();
     this.trainingService.getWeeklyTrainings(userId, startDate, endDate).subscribe(trainings => {
@@ -402,33 +425,7 @@ export class Stats implements AfterViewInit, OnInit {
     });
   }
 
-  private async loadProfile() {
-    try {
-      const user = this.authService.currentUser();
-      if (user) {
-        const profileData = await this.authService.getProfile(user.uid);
-        this.userName.set(profileData['displayName'] ?? 'Nuevo Usuario');
-        this.profilePhoto.set(profileData['photoURL'] ?? '');
-        this.runnerType.set(this.getRunnerTypeLabel(profileData['runnerType'] ?? 'principiante'));
-      }
-    } catch (error) {
-      console.error('Error loading profile:', error);
-      // Mantener valores por defecto
-    }
-  }
 
-  private getRunnerTypeLabel(type: string): string {
-    switch (type) {
-      case 'principiante':
-        return 'Principiante';
-      case 'intermedio':
-        return 'Intermedio';
-      case 'avanzado':
-        return 'Avanzado';
-      default:
-        return 'Principiante';
-    }
-  }
 
   private getCurrentWeekDates(): { startDate: string; endDate: string } {
     const now = new Date();
@@ -454,7 +451,7 @@ export class Stats implements AfterViewInit, OnInit {
     };
   }
 
-  private processWeeklyData(trainings: any[], startDate: string): ChartDataPoint[] {
+  private processWeeklyData(trainings: Training[], startDate: string): ChartDataPoint[] {
     const dayLabels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
     const dayMap: { [key: string]: number } = {};
     const start = new Date(startDate);
@@ -484,7 +481,7 @@ export class Stats implements AfterViewInit, OnInit {
     return result;
   }
 
-  private processZonesData(trainings: any[]): ChartDataPoint[] {
+  private processZonesData(trainings: Training[]): ChartDataPoint[] {
     if (!this.userTrainingZones()) {
       return [];
     }
@@ -535,7 +532,7 @@ export class Stats implements AfterViewInit, OnInit {
       }));
   }
 
-  private processTrackTraining(training: any, zonesMap: { [key: number]: number }, userZones: any) {
+  private processTrackTraining(training: Training, zonesMap: { [key: number]: number }, userZones: TrainingZones | null) {
     const totalTrainingDistance = training.distance?.total || 0;
     const totalTrainingTime = training.duration?.totalMinutes || 0;
 
@@ -548,7 +545,7 @@ export class Stats implements AfterViewInit, OnInit {
     let totalLapsWithDistance = 0;
     let totalLaps = 0;
 
-    training.laps?.forEach((lap: any) => {
+    training.laps?.forEach((lap: LapData) => {
       totalLaps++;
       if (lap.distanceKm || lap.distanceMeters) {
         totalLapsWithDistance++;
@@ -567,7 +564,7 @@ export class Stats implements AfterViewInit, OnInit {
     }
   }
 
-  private processTrackTrainingByDistance(training: any, zonesMap: { [key: number]: number }, userZones: any, avgPace: number) {
+  private processTrackTrainingByDistance(training: Training, zonesMap: { [key: number]: number }, userZones: TrainingZones | null, avgPace: number) {
     // Solo sumar las distancias que están explícitamente medidas
     // NO usar distancia total del entrenamiento ni distribuciones proporcionales
 
@@ -579,7 +576,7 @@ export class Stats implements AfterViewInit, OnInit {
     }
 
     // Procesar cada vuelta
-    training.laps?.forEach((lap: any, lapIndex: number) => {
+    training.laps?.forEach((lap: LapData, lapIndex: number) => {
       if (lap.type === 'carrera' && lap.heartRate) {
         const zone = this.getZoneFromHeartRate(lap.heartRate, userZones);
 
@@ -625,7 +622,7 @@ export class Stats implements AfterViewInit, OnInit {
     }
   }
 
-  private processTrackTrainingByTime(training: any, zonesMap: { [key: number]: number }, userZones: any, avgPace: number) {
+  private processTrackTrainingByTime(training: Training, zonesMap: { [key: number]: number }, userZones: TrainingZones | null, avgPace: number) {
     // Función helper para convertir tiempo string a minutos
     const timeStringToMinutes = (timeString: string): number => {
       if (!timeString || typeof timeString !== 'string' || !timeString.includes(':')) return 0;
@@ -650,13 +647,12 @@ export class Stats implements AfterViewInit, OnInit {
     // Procesar calentamiento
     if (training.warmupHeartRate && training.warmupTime) {
       const warmupZone = this.getZoneFromHeartRate(training.warmupHeartRate, userZones);
-      const warmupTime = timeStringToMinutes(training.warmupTime);
-      const warmupDistance = warmupTime * avgSpeedKmm;
+      const warmupDistance = training.warmupTime * avgSpeedKmm;
       zonesMap[warmupZone] += warmupDistance;
     }
 
     // Procesar cada vuelta
-    training.laps?.forEach((lap: any, lapIndex: number) => {
+    training.laps?.forEach((lap: LapData, lapIndex: number) => {
       if (lap.type === 'carrera' && lap.heartRate && lap.time) {
         const zone = this.getZoneFromHeartRate(lap.heartRate, userZones);
         const lapTime = timeStringToMinutes(lap.time);
@@ -689,13 +685,12 @@ export class Stats implements AfterViewInit, OnInit {
     // Procesar enfriamiento
     if (training.cooldownHeartRate && training.cooldownTime) {
       const cooldownZone = this.getZoneFromHeartRate(training.cooldownHeartRate, userZones);
-      const cooldownTime = timeStringToMinutes(training.cooldownTime);
-      const cooldownDistance = cooldownTime * avgSpeedKmm;
+      const cooldownDistance = training.cooldownTime * avgSpeedKmm;
       zonesMap[cooldownZone] += cooldownDistance;
     }
   }
 
-  private processRegularTraining(training: any, zonesMap: { [key: number]: number }, userZones: any) {
+  private processRegularTraining(training: Training, zonesMap: { [key: number]: number }, userZones: TrainingZones | null) {
     // Para entrenamientos normales, usar averageHeartRate y TODA la distancia del entrenamiento
     const zone = this.getZoneFromHeartRate(training.averageHeartRate, userZones);
 
@@ -706,7 +701,11 @@ export class Stats implements AfterViewInit, OnInit {
     }
   }
 
-  private getZoneFromHeartRate(heartRate: number, userZones: any): number {
+  private getZoneFromHeartRate(heartRate: number | undefined, userZones: TrainingZones | null): number {
+    if (!heartRate || !userZones) {
+      return 1; // Default zone
+    }
+    
     // userZones structure: { zone1: {min, max, name, description}, zone2: {...}, ... }
     if (heartRate >= userZones.zone1.min && heartRate <= userZones.zone1.max) {
       return 1;
@@ -744,6 +743,8 @@ export class Stats implements AfterViewInit, OnInit {
   goToDashboard(): void {
     this.router.navigate(['/dashboard']);
   }
+
+
 
   goToTrainingHistory(): void {
     this.router.navigate(['/training-history']);

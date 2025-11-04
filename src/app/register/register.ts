@@ -1,13 +1,14 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule, Router } from '@angular/router';
 import { ReactiveFormsModule, FormGroup, FormBuilder, Validators } from '@angular/forms';
-import { AuthService } from '../services/auth.service';
+import { AuthService } from '../core/services/auth.service';
 
 @Component({
   imports: [RouterModule, ReactiveFormsModule],
   selector: 'app-register',
   templateUrl: './register.html',
-  styleUrl: './register.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './register.css'
 })
 export class RegisterComponent {
   private fb = inject(FormBuilder);
@@ -28,8 +29,8 @@ export class RegisterComponent {
         const { email, password, displayName } = this.registerForm.value;
         await this.authService.register(email, password, displayName);
         await this.router.navigate(['/dashboard']);
-      } catch (error: any) {
-        this.errorMessage = error.message;
+      } catch (error: unknown) {
+        this.errorMessage = (error as Error).message;
       }
     }
   }

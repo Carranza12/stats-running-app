@@ -1,10 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NetworkStatusService } from '../../services/network-status.service';
+import { NetworkStatusService } from '../../core/services/network-status.service';
 
 @Component({
   selector: 'app-offline-banner',
-  standalone: true,
   imports: [CommonModule],
   template: `
     @if (networkStatus.isOffline) {
@@ -18,6 +17,7 @@ import { NetworkStatusService } from '../../services/network-status.service';
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: []
 })
 export class OfflineBannerComponent {

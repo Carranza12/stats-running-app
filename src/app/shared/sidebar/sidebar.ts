@@ -1,11 +1,11 @@
-import { Component, input, output, inject, computed, signal, viewChild, ElementRef } from '@angular/core';
+import { Component, input, output, inject, computed, signal, viewChild, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-sidebar',
-  standalone: true,
   imports: [],
   templateUrl: './sidebar.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './sidebar.css'
 })
 export class Sidebar {

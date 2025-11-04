@@ -1,9 +1,8 @@
-import { Component, inject } from '@angular/core';
-import { PwaService } from '../../services/pwa.service';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { PwaService } from '../../core/services/pwa.service';
 
 @Component({
   selector: 'app-pwa-update-prompt',
-  standalone: true,
   template: `
     @if (pwaService.updateAvailable()) {
       <div class="fixed top-4 left-4 right-4 bg-green-600 text-white p-4 rounded-lg shadow-lg z-50 md:left-auto md:right-4 md:max-w-sm">
@@ -30,6 +29,7 @@ import { PwaService } from '../../services/pwa.service';
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: []
 })
 export class PwaUpdatePromptComponent {

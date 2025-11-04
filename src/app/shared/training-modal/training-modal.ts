@@ -1,10 +1,10 @@
-import { Component, computed, effect, inject, input, output, signal, Injector, runInInjectionContext } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, Injector, runInInjectionContext, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Firestore, collection, addDoc, doc, updateDoc } from '@angular/fire/firestore';
 import { Storage, ref, uploadBytes, getDownloadURL } from '@angular/fire/storage';
-import { AuthService } from '../../services/auth.service';
-import { NetworkStatusService } from '../../services/network-status.service';
+import { AuthService } from '../../core/services/auth.service';
+import { NetworkStatusService } from '../../core/services/network-status.service';
 import { Router } from '@angular/router';
 
 interface TrainingStep {
@@ -12,7 +12,7 @@ interface TrainingStep {
   description: string;
 }
 
-interface TrainingData {
+export interface TrainingData {
   date: string;
   time: string;
   type: string;
@@ -51,6 +51,7 @@ interface TrainingLap {
 @Component({
   selector: 'app-training-modal',
   templateUrl: './training-modal.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./training-modal.css'],
   imports: [CommonModule, FormsModule],
 })

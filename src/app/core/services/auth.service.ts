@@ -6,6 +6,14 @@ import { Observable, map } from 'rxjs';
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { NetworkStatusService } from './network-status.service';
 
+interface TrainingZones {
+  zone1: { min: number; max: number; name: string; description: string };
+  zone2: { min: number; max: number; name: string; description: string };
+  zone3: { min: number; max: number; name: string; description: string };
+  zone4: { min: number; max: number; name: string; description: string };
+  zone5: { min: number; max: number; name: string; description: string };
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -17,7 +25,7 @@ export class AuthService {
   private injector = inject(Injector);
 
   // Cache para perfil de usuario
-  private profileCache = new Map<string, { data: any, timestamp: number }>();
+  private profileCache = new Map<string, { data: unknown, timestamp: number }>();
   private readonly PROFILE_CACHE_DURATION = 10 * 60 * 1000; // 10 minutos
 
   currentUser = toSignal(
@@ -33,7 +41,7 @@ export class AuthService {
         signInWithEmailAndPassword(this.auth, email, password)
       );
       return userCredential.user;
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw this.handleAuthError(error);
     }
   }
@@ -55,7 +63,7 @@ export class AuthService {
       );
 
       return user;
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw this.handleAuthError(error);
     }
   }
@@ -63,7 +71,7 @@ export class AuthService {
   async logout() {
     try {
       await runInInjectionContext(this.injector, () => signOut(this.auth));
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw this.handleAuthError(error);
     }
   }
@@ -77,7 +85,7 @@ export class AuthService {
     trainingZonesEnabled?: boolean;
     dateOfBirth?: string;
     maxHeartRate?: number;
-    trainingZones?: any;
+    trainingZones?: TrainingZones;
   }) {
     try {
       await runInInjectionContext(this.injector, async () => {
@@ -94,7 +102,7 @@ export class AuthService {
           updateFirebaseProfile(this.currentUser()!, { displayName: data.displayName })
         );
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw new Error('Error al actualizar el perfil');
     }
   }
@@ -138,7 +146,7 @@ export class AuthService {
       } else {
         throw new Error('Perfil no encontrado');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Si hay error pero tenemos datos cacheados, usarlos
       if (cached) {
         return cached.data;
@@ -156,13 +164,14 @@ export class AuthService {
         getDownloadURL(snapshot.ref)
       );
       return downloadURL;
-    } catch (error: any) {
+    } catch (error: unknown) {
       throw new Error('Error al subir la foto de perfil');
     }
   }
 
-  private handleAuthError(error: { code?: string, message: string }) {
-    switch (error.code) {
+  private handleAuthError(error: unknown) {
+    const authError = error as { code?: string, message: string };
+    switch (authError.code) {
       case 'auth/email-already-in-use':
         return new Error('Este correo electrónico ya está registrado');
       case 'auth/invalid-email':
@@ -176,7 +185,7 @@ export class AuthService {
       case 'auth/user-not-found':
         return new Error('Usuario no encontrado');
       default:
-        return new Error(error.message);
+        return new Error(authError.message);
     }
   }
 }

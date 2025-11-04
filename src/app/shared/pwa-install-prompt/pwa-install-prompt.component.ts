@@ -1,9 +1,8 @@
-import { Component, inject } from '@angular/core';
-import { PwaService } from '../../services/pwa.service';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { PwaService } from '../../core/services/pwa.service';
 
 @Component({
   selector: 'app-pwa-install-prompt',
-  standalone: true,
   template: `
     @if (pwaService.canInstall() && isMobile()) {
       <div class="fixed bottom-4 left-4 right-4 bg-blue-600 text-white p-4 rounded-lg shadow-lg z-50">
@@ -30,6 +29,7 @@ import { PwaService } from '../../services/pwa.service';
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: []
 })
 export class PwaInstallPromptComponent {

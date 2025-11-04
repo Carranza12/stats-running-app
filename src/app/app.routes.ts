@@ -3,34 +3,26 @@ import { LoginComponent } from './login/login';
 import { RegisterComponent } from './register/register';
 import { DashboardComponent } from './dashboard/dashboard';
 import { TrainingHistoryComponent } from './training-history/training-history';
-import { authGuard } from './guards/auth.guard';
+import { authGuard } from './core/guards/auth.guard';
 import { Stats } from './stats/stats';
 import { ProfileComponent } from './profile/profile';
 import { OfflineComponent } from './offline/offline';
+import { AuthLayoutComponent } from './core/auth-layout/auth-layout.component';
 
 export const routes: Routes = [
     { path: 'login', component: LoginComponent },
     { path: 'register', component: RegisterComponent },
     {
-        path: 'dashboard',
-        component: DashboardComponent,
-        canActivate: [authGuard]
+        path: '',
+        component: AuthLayoutComponent,
+        canActivate: [authGuard],
+        children: [
+            { path: 'dashboard', component: DashboardComponent },
+            { path: 'training-history', component: TrainingHistoryComponent },
+            { path: 'my-stats', component: Stats },
+            { path: 'mi-perfil', component: ProfileComponent },
+            { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
+        ]
     },
-    {
-        path: 'training-history',
-        component: TrainingHistoryComponent,
-        canActivate: [authGuard]
-    },
-     {
-        path: 'my-stats',
-        component: Stats,
-        canActivate: [authGuard]
-    },
-    {
-        path: 'mi-perfil',
-        component: ProfileComponent,
-        canActivate: [authGuard]
-    },
-    { path: 'offline', component: OfflineComponent },
-    { path: '', redirectTo: '/dashboard', pathMatch: 'full' }
+    { path: 'offline', component: OfflineComponent }
 ];

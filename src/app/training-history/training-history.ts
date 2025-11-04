@@ -1,10 +1,9 @@
-import { Component, inject, signal, computed, Injector, runInInjectionContext } from '@angular/core';
+import { Component, inject, signal, computed, effect, Injector, runInInjectionContext, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Firestore, collection, query, orderBy, limit, getDocs, startAfter, QueryDocumentSnapshot, where } from '@angular/fire/firestore';
-import { AuthService } from '../services/auth.service';
-import { TrainingService, Training } from '../services/training.service';
-import { Sidebar } from '../shared/sidebar/sidebar';
+import { AuthService } from '../core/services/auth.service';
+import { TrainingService, Training } from '../core/services/training.service';
 
 interface TrainingLap {
   id: string;
@@ -22,9 +21,10 @@ interface TrainingWithLaps extends Omit<Training, 'laps'> {
 
 @Component({
   selector: 'app-training-history',
-  imports: [CommonModule, Sidebar],
+  imports: [CommonModule],
   templateUrl: './training-history.html',
-  styleUrl: './training-history.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './training-history.css'
 })
 export class TrainingHistoryComponent {
   private firestore = inject(Firestore);
@@ -48,27 +48,34 @@ export class TrainingHistoryComponent {
   lastVisible: QueryDocumentSnapshot | null = null;
   readonly ITEMS_PER_PAGE = 3;
 
+  // Window width signals
+  windowWidth = signal<number>(0);
+
   // Desktop detection
-  isDesktop = computed(() => window.innerWidth >= 768);
+  isDesktop = computed(() => this.windowWidth() >= 768);
 
-  // User data for sidebar
-  userName = computed(() => {
-    const user = this.authService.currentUser();
-    return user?.displayName || user?.email?.split('@')[0] || 'Usuario';
-  });
+  // Effect para manejar window resize
+  constructor() {
+    effect(() => {
+      const updateWindowWidth = () => {
+        if (typeof window !== 'undefined') {
+          this.windowWidth.set(window.innerWidth);
+        } else {
+          this.windowWidth.set(0); // Default for SSR
+        }
+      };
 
-  profilePhoto = computed(() => {
-    const user = this.authService.currentUser();
-    return user?.photoURL || '';
-  });
+      // Initialize window width
+      updateWindowWidth();
 
-  runnerType = computed(() => {
-    // This could be stored in user profile or local storage
-    // For now, return a default value
-    return 'Corredor';
-  });
+      // Handle window resize
+      const resizeHandler = () => updateWindowWidth();
+      window.addEventListener('resize', resizeHandler);
 
-  ngOnInit() {
+      return () => window.removeEventListener('resize', resizeHandler);
+    });
+
+    // Initialize trainings
     this.loadTrainings();
   }
 
@@ -541,4 +548,5 @@ export class TrainingHistoryComponent {
     const seconds = Math.round((paceMinutes - minutes) * 60);
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   }
+
 }

@@ -1,14 +1,14 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from '../services/auth.service';
+import { AuthService } from '../core/services/auth.service';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
   imports: [RouterModule, FormsModule],
   templateUrl: './login.html',
-  styleUrl: './login.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './login.css'
 })
 export class LoginComponent {
   private authService = inject(AuthService);
@@ -23,8 +23,8 @@ export class LoginComponent {
       this.error = '';
       await this.authService.login(this.email, this.password);
       await this.router.navigate(['/dashboard']);
-    } catch (error: any) {
-      this.error = error.message || 'Error al iniciar sesión';
+    } catch (error: unknown) {
+      this.error = (error as Error).message || 'Error al iniciar sesión';
     }
   }
 }

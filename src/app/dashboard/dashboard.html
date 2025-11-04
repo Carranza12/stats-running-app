@@ -1,12 +1,5 @@
-<div class="flex h-screen bg-black text-white">
-  <!-- Desktop/Tablet Sidebar -->
-    <!-- Sidebar (Desktop and Mobile) -->
-  <app-sidebar [userName]="userName()" [profilePhoto]="profilePhoto()" [runnerType]="runnerType()" [isMobile]="isMobileView()" [isOpen]="showSidebar()"
-    (closeMobileSidebar)="toggleSidebar()" (logout)="logout()">
-  </app-sidebar>
-
-  <!-- Main Content Area -->
-  <div class="flex-1 flex flex-col min-w-0">
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col min-w-0">
     <app-training-modal [showModal]="showTrainingModal()" [editData]="editTrainingData()"
       (onClose)="closeTrainingModal()" (onSave)="handleTrainingSave($event)" />
 
@@ -289,4 +282,3 @@
       </div>
     </nav>
     }
-  </div>

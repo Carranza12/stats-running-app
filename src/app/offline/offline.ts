@@ -1,9 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-offline',
-  standalone: true,
   imports: [CommonModule],
   template: `
     <div class="min-h-screen bg-gray-900 flex items-center justify-center px-4">
@@ -55,6 +54,7 @@ import { CommonModule } from '@angular/common';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: []
 })
 export class OfflineComponent {

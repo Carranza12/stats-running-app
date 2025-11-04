@@ -1,8 +1,8 @@
-import { Component, inject, signal, OnInit, HostListener, computed } from '@angular/core';
+import { Component, inject, signal, effect, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { AuthService } from '../services/auth.service';
+import { AuthService } from '../core/services/auth.service';
 import { Sidebar } from '../shared/sidebar/sidebar';
 
 interface RunningGoal {
@@ -33,12 +33,12 @@ interface ProfileData {
 
 @Component({
   selector: 'app-profile',
-  standalone: true,
-  imports: [CommonModule, RouterModule, ReactiveFormsModule, Sidebar],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './profile.html',
-  styleUrl: './profile.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './profile.css'
 })
-export class ProfileComponent implements OnInit {
+export class ProfileComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
 
@@ -55,22 +55,30 @@ export class ProfileComponent implements OnInit {
   windowWidth = signal<number>(0);
   isDesktop = computed(() => this.windowWidth() >= 768);
 
+  // Sidebar signals
+  showSidebar = signal(false);
+  isMobileView = signal<boolean>(true);
+
+  // Effect para manejar window resize
   constructor() {
-    // Initialize window width
-    this.updateWindowWidth();
-  }
+    effect(() => {
+      const updateWindowWidth = () => {
+        if (typeof window !== 'undefined') {
+          this.windowWidth.set(window.innerWidth);
+        } else {
+          this.windowWidth.set(0); // Default for SSR
+        }
+      };
 
-  private updateWindowWidth() {
-    if (typeof window !== 'undefined') {
-      this.windowWidth.set(window.innerWidth);
-    } else {
-      this.windowWidth.set(0); // Default for SSR
-    }
-  }
+      // Initialize window width
+      updateWindowWidth();
 
-  @HostListener('window:resize', ['$event'])
-  onResize(event: any) {
-    this.updateWindowWidth();
+      // Handle window resize
+      const resizeHandler = () => updateWindowWidth();
+      window.addEventListener('resize', resizeHandler);
+
+      return () => window.removeEventListener('resize', resizeHandler);
+    });
   }
   goalsOptions: RunningGoal[] = [
     { id: 'weekly-5k', label: 'Completar 5km semanales' },
@@ -94,27 +102,31 @@ export class ProfileComponent implements OnInit {
   isSaving = signal(false);
   saveError = signal<string>('');
 
-  ngOnInit() {
+  // Effect para inicializar componente
+  private initEffect = effect(() => {
     this.loadProfile();
-    // Calcular FCM cuando cambia la fecha de nacimiento
-    this.dateOfBirthControl.valueChanges.subscribe(dateOfBirth => {
-      if (dateOfBirth) {
-        const maxHR = this.calculateMaxHeartRateFromBirthDate(dateOfBirth);
-        this.calculatedMaxHR.set(maxHR);
-        this.calculateTrainingZones(maxHR);
-      } else {
-        this.calculatedMaxHR.set(null);
-        this.trainingZones.set(null);
-      }
-    });
+  }, { allowSignalWrites: true });
 
-    // Calcular zonas cuando cambia la FCM manual (para compatibilidad)
-    this.maxHeartRateControl.valueChanges.subscribe(hr => {
-      if (hr && hr >= 120 && hr <= 220 && !this.calculatedMaxHR()) {
-        this.calculateTrainingZones(hr);
-      }
-    });
-  }
+  // Effect para calcular FCM cuando cambia la fecha de nacimiento
+  private dateOfBirthEffect = effect(() => {
+    const dateOfBirth = this.dateOfBirthControl.value;
+    if (dateOfBirth) {
+      const maxHR = this.calculateMaxHeartRateFromBirthDate(dateOfBirth);
+      this.calculatedMaxHR.set(maxHR);
+      this.calculateTrainingZones(maxHR);
+    } else {
+      this.calculatedMaxHR.set(null);
+      this.trainingZones.set(null);
+    }
+  });
+
+  // Effect para calcular zonas cuando cambia la FCM manual
+  private maxHREffect = effect(() => {
+    const hr = this.maxHeartRateControl.value;
+    if (hr && hr >= 120 && hr <= 220 && !this.calculatedMaxHR()) {
+      this.calculateTrainingZones(hr);
+    }
+  });
 
   private calculateMaxHeartRateFromBirthDate(dateOfBirth: string): number {
     const birthDate = new Date(dateOfBirth);
@@ -172,7 +184,7 @@ export class ProfileComponent implements OnInit {
     try {
       const user = this.authService.currentUser();
       if (user) {
-        const profileData: ProfileData = await this.authService.getProfile(user.uid);
+        const profileData = await this.authService.getProfile(user.uid) as ProfileData;
         this.displayNameControl.setValue(profileData.displayName ?? '');
         this.profilePhoto.set(profileData.photoURL ?? '');
         this.runnerType.set((profileData.runnerType as 'principiante' | 'intermedio' | 'avanzado') ?? 'principiante');
@@ -274,8 +286,8 @@ export class ProfileComponent implements OnInit {
         await this.authService.updateProfile(user.uid, profileData as any);
         this.router.navigate(['/dashboard']);
       }
-    } catch (error: any) {
-      this.saveError.set(error.message || 'Error al guardar el perfil');
+    } catch (error: unknown) {
+      this.saveError.set((error as Error).message || 'Error al guardar el perfil');
     } finally {
       this.isSaving.set(false);
     }
@@ -297,5 +309,9 @@ export class ProfileComponent implements OnInit {
 
   goBack() {
     this.router.navigate(['/dashboard']);
+  }
+
+  toggleSidebar() {
+    this.showSidebar.update(v => !v);
   }
 }
