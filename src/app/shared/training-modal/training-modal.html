@@ -259,8 +259,8 @@
           <!-- Lista de laps -->
           @if((trainingData().laps?.length || 0) > 0){
           <div class="space-y-3">
-            <div *ngFor="let lap of trainingData().laps; let i = index; trackBy: trackByLapId"
-              class="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50">
+            @for (lap of trainingData().laps; track lap.id; let i = $index) {
+            <div class="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50">
 
               <!-- Header del lap -->
               <div class="flex items-center justify-between mb-3">
@@ -348,6 +348,7 @@
                 }
               </div>
             </div>
+            }
           </div>
           }
 

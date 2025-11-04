@@ -4,6 +4,7 @@ import { RouterModule, Router } from '@angular/router';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { AuthService } from '../core/services/auth.service';
 import { Sidebar } from '../shared/sidebar/sidebar';
+import { PageHeaderComponent } from '../shared/page-header';
 
 interface RunningGoal {
   id: string;
@@ -33,7 +34,7 @@ interface ProfileData {
 
 @Component({
   selector: 'app-profile',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ ReactiveFormsModule, PageHeaderComponent],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './profile.css'
@@ -105,7 +106,7 @@ export class ProfileComponent {
   // Effect para inicializar componente
   private initEffect = effect(() => {
     this.loadProfile();
-  }, { allowSignalWrites: true });
+  });
 
   // Effect para calcular FCM cuando cambia la fecha de nacimiento
   private dateOfBirthEffect = effect(() => {

@@ -292,11 +292,6 @@ export class TrainingModalComponent {
     }));
   }
 
-  // TrackBy function for laps
-  trackByLapId(index: number, lap: TrainingLap): string {
-    return lap.id;
-  }
-
   // Validación de campos obligatorios por paso
   canProceedToNextStep = computed(() => {
     const data = this.trainingData();

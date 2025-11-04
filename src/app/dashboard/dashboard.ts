@@ -1,30 +1,29 @@
-import { Component, inject, signal, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../core/services/auth.service';
 import { Router } from '@angular/router';
-import { TrainingModalComponent, TrainingData } from '../shared/training-modal/training-modal';
 import { TrainingService } from '../core/services/training.service';
 import { NetworkStatusService } from '../core/services/network-status.service';
 import { PwaService } from '../core/services/pwa.service';
 import { Training } from '../core/services/training.service';
+import { TrainingModalService } from '../core/services/training-modal.service';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CommonModule, TrainingModalComponent],
+  imports: [CommonModule],
   templateUrl: './dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './dashboard.css'
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private router = inject(Router);
   private trainingService = inject(TrainingService);
   private networkStatus = inject(NetworkStatusService);
+  private trainingModalService = inject(TrainingModalService);
   public pwaService = inject(PwaService);
 
   showSidebar = signal(false);
-  showTrainingModal = signal(false);
-  showFabMenu = signal(false);
   editTrainingData = signal<any>(null);
 
   private isMobile(): boolean {
@@ -78,54 +77,6 @@ export class DashboardComponent implements OnInit {
     this.showSidebar.update(v => !v);
   }
 
-  toggleFabMenu() {
-    if (this.showFabMenu()) {
-      // Agregar clase de salida para animación
-      const fabMenu = document.querySelector('.fab-menu');
-      if (fabMenu) {
-        fabMenu.classList.add('fab-menu-exit');
-        setTimeout(() => {
-          this.showFabMenu.set(false);
-        }, 300); // Tiempo de la animación de salida
-      }
-    } else {
-      this.showFabMenu.set(true);
-    }
-  }
-
-  openNewTraining() {
-    this.showFabMenu.set(false);
-    this.showTrainingModal.set(true);
-  }
-
-  openNewEvent() {
-    this.showFabMenu.set(false);
-    // TODO: Implementar modal de nuevo evento
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event) {
-    const target = event.target as HTMLElement;
-    const fabButton = target.closest('.fab-button');
-    const fabMenu = target.closest('.fab-menu');
-
-    // Cerrar menú si se hace click fuera del botón y del menú
-    if (!fabButton && !fabMenu && this.showFabMenu()) {
-      // Agregar clase de salida para animación
-      const menuElement = document.querySelector('.fab-menu');
-      if (menuElement) {
-        menuElement.classList.add('fab-menu-exit');
-        setTimeout(() => {
-          this.showFabMenu.set(false);
-        }, 300); // Tiempo de la animación de salida
-      }
-    }
-  }
-
-  toggleTrainingModal() {
-    this.showTrainingModal.update(v => !v);
-  }
-
   ngOnInit() {
     this.isMobileView.set(this.isMobile());
 
@@ -142,13 +93,16 @@ export class DashboardComponent implements OnInit {
     if (editData) {
       try {
         const training = JSON.parse(editData);
-        this.editTrainingData.set(training);
-        this.showTrainingModal.set(true);
+        this.trainingModalService.openModal(training);
         localStorage.removeItem('editTraining'); // Limpiar después de usar
       } catch (error) {
         console.error('Error parsing edit training data:', error);
       }
     }
+  }
+
+  ngOnDestroy() {
+    // No cleanup needed - directive handles its own cleanup
   }
 
   private async loadProfile() {
@@ -316,28 +270,6 @@ export class DashboardComponent implements OnInit {
     } else {
       return `${minutes}m`;
     }
-  }
-
-  closeTrainingModal() {
-    this.showTrainingModal.set(false);
-  }
-
-  handleTrainingSave(trainingData: TrainingData) {
-    // Limpiar datos de edición después de guardar
-    this.editTrainingData.set(null);
-    // El modal se cerrará cuando el usuario haga clic en "Volver al inicio"
-  }
-
-  goToTrainingHistory() {
-    this.router.navigate(['/training-history']);
-  }
-
-  goToStats() {
-    this.router.navigate(['/my-stats']);
-  }
-
-  goToProfile() {
-    this.router.navigate(['/mi-perfil']);
   }
 
   async logout() {

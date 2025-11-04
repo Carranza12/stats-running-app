@@ -1,0 +1,63 @@
+/* FAB Menu Animation */
+.fab-menu {
+  animation: fab-menu-enter 0.3s ease-out;
+}
+
+.fab-menu-exit {
+  animation: fab-menu-exit 0.3s ease-in forwards;
+}
+
+@keyframes fab-menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fab-menu-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+
+/* FAB Button Hover Effects */
+.fab-button:hover {
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+
+.fab-button:active {
+  transform: scale(0.95);
+}
+
+/* Menu Items */
+.fab-menu-item {
+  backdrop-filter: blur(10px);
+}
+
+.fab-menu-item:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.fab-menu-item:active {
+  transform: scale(0.98);
+}
+
+/* Disabled State */
+.fab-menu-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.fab-menu-item:disabled:hover {
+  transform: none !important;
+}

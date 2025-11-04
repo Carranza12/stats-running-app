@@ -3,10 +3,15 @@ import { CommonModule } from '@angular/common';
 import { RouterOutlet, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { Sidebar } from '../../shared/sidebar/sidebar';
+import { FabComponent } from '../../shared/fab';
+import { TrainingService } from '../../core/services/training.service';
+import { TrainingModalComponent } from '../../shared/training-modal/training-modal';
+import { TrainingModalService } from '../../core/services/training-modal.service';
+import { BottomNavigationComponent } from '../../shared/bottom-navigation';
 
 @Component({
   selector: 'app-auth-layout',
-  imports: [CommonModule, RouterOutlet, Sidebar],
+  imports: [CommonModule, RouterOutlet, Sidebar, FabComponent, TrainingModalComponent, BottomNavigationComponent],
   templateUrl: './auth-layout.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-layout.component.css'
@@ -14,6 +19,8 @@ import { Sidebar } from '../../shared/sidebar/sidebar';
 export class AuthLayoutComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
+  private trainingService = inject(TrainingService);
+  private trainingModalService = inject(TrainingModalService);
 
   // Window width signals
   windowWidth = signal<number>(0);
@@ -22,6 +29,32 @@ export class AuthLayoutComponent {
   // Sidebar signals
   showSidebar = signal(false);
   isMobileView = signal<boolean>(true);
+
+  // FAB Configuration
+  fabConfig = signal({
+    position: 'bottom-right' as const,
+    mainColor: 'bg-blue-500 hover:bg-blue-600',
+    size: 'md' as const,
+    actions: [
+      {
+        label: 'Nuevo entrenamiento',
+        icon: `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>`,
+        action: () => this.trainingModalService.openModal(),
+        color: 'bg-blue-500 hover:bg-blue-600'
+      }
+    ]
+  });
+
+  // Training modal state from service
+  get showTrainingModal() {
+    return this.trainingModalService.showModal;
+  }
+
+  get editTrainingData() {
+    return this.trainingModalService.editData;
+  }
 
   constructor() {
     // Initialize window width
@@ -70,5 +103,19 @@ export class AuthLayoutComponent {
   logout() {
     this.authService.logout();
     this.router.navigate(['/login']);
+  }
+
+  closeTrainingModal() {
+    this.trainingModalService.closeModal();
+  }
+
+  handleTrainingSave(trainingData: any) {
+    // El guardado se maneja dentro del TrainingModalComponent
+    // Solo necesitamos cerrar el modal aquí
+    this.closeTrainingModal();
+  }
+
+  handleNavigation(route: string) {
+    this.router.navigate([route]);
   }
 }

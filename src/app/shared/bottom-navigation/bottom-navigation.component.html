@@ -1,0 +1,11 @@
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-gray-900/95 backdrop-blur-lg border-t border-gray-800 z-50">
+    <div class="flex justify-around items-center py-3 px-4">
+        @for (item of navigationItems; track item.route) {
+        <button (click)="onNavigate(item.route)"
+            [class]="item.active ? 'p-2 text-white' : 'p-2 text-gray-400 hover:text-blue-400 transition-colors'"
+            type="button">
+            <div class="w-6 h-6 flex items-center justify-center" [innerHTML]="item.icon"></div>
+        </button>
+        }
+    </div>
+</nav>

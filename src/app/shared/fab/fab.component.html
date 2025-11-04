@@ -1,0 +1,45 @@
+<!-- FAB Container -->
+<div [ngClass]="getPositionClasses()" appClickOutside (appClickOutside)="onClickOutside()">
+  <!-- Submenu -->
+  @if (showMenu()) {
+  <div #fabMenu class="fab-menu mb-4 space-y-2">
+    @for (action of config().actions; track action.label) {
+    <button
+      (click)="onActionClick(action)"
+      [disabled]="action.disabled"
+      [ngClass]="[
+        'fab-menu-item flex items-center justify-end w-full text-white px-4 py-3 rounded-lg shadow-lg transition-all duration-300 ease-out min-w-[160px] transform hover:scale-105',
+        action.disabled ? 'opacity-50 cursor-not-allowed' : 'hover:scale-105',
+        action.color || 'bg-blue-500 hover:bg-blue-600'
+      ]">
+      <span class="text-sm font-medium mr-2">{{ action.label }}</span>
+      <div class="w-4 h-4 flex-shrink-0" [innerHTML]="action.icon"></div>
+    </button>
+    }
+  </div>
+  }
+
+  <!-- FAB Button -->
+  <button
+    (click)="toggleMenu()"
+    [ngClass]="[
+      'fab-button rounded-full shadow-lg flex items-center justify-center transition-all duration-300 ease-in-out transform hover:scale-110 active:scale-95 relative overflow-hidden',
+      getSizeClasses(),
+      config().mainColor || 'bg-blue-500 hover:bg-blue-600'
+    ]">
+    <!-- Plus Icon -->
+    @if (!showMenu()) {
+    <svg [ngClass]="['text-white transition-opacity duration-300', getIconSizeClasses()]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+    </svg>
+    }
+    <!-- X Icon -->
+    @if (showMenu()) {
+    <svg [ngClass]="['text-white transition-opacity duration-300', getIconSizeClasses()]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+    </svg>
+    }
+    <!-- Ripple effect -->
+    <span class="absolute inset-0 rounded-full bg-white opacity-0 hover:opacity-20 transition-opacity duration-300"></span>
+  </button>
+</div>

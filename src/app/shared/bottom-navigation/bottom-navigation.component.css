@@ -1,0 +1,46 @@
+/* Bottom Navigation Styles */
+nav {
+  /* Asegurar que esté por encima del FAB */
+  z-index: 40;
+}
+
+/* Navigation buttons */
+nav button {
+  position: relative;
+  transition: all 0.2s ease-in-out;
+}
+
+nav button:hover {
+  transform: scale(1.05);
+}
+
+nav button:active {
+  transform: scale(0.95);
+}
+
+/* Active state indicator */
+nav button.active::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  background-color: rgb(59 130 246); /* blue-500 */
+  border-radius: 50%;
+}
+
+/* Icon container */
+.icon-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Responsive adjustments */
+@media (min-width: 768px) {
+  nav {
+    display: none;
+  }
+}

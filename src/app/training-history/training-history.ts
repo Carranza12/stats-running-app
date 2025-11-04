@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Firestore, collection, query, orderBy, limit, getDocs, startAfter, QueryDocumentSnapshot, where } from '@angular/fire/firestore';
 import { AuthService } from '../core/services/auth.service';
 import { TrainingService, Training } from '../core/services/training.service';
+import { PageHeaderComponent } from '../shared/page-header';
 
 interface TrainingLap {
   id: string;
@@ -21,7 +22,7 @@ interface TrainingWithLaps extends Omit<Training, 'laps'> {
 
 @Component({
   selector: 'app-training-history',
-  imports: [CommonModule],
+  imports: [PageHeaderComponent],
   templateUrl: './training-history.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './training-history.css'
