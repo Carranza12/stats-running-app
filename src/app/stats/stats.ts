@@ -11,7 +11,7 @@ import { Router } from '@angular/router';
 import { TrainingService } from '../core/services/training.service';
 import { AuthService } from '../core/services/auth.service';
 import { NetworkStatusService } from '../core/services/network-status.service';
-import { PageHeaderComponent } from '../shared/page-header';
+import { PageHeaderService } from '../core/services/page-header.service';
 import { OfflineBannerComponent } from '../shared/offline-banner/offline-banner';
 import { ZonesChartComponent } from './zones-chart/zones-chart.component';
 import { WeeklyChartComponent } from './weekly-chart/weekly-chart.component';
@@ -24,7 +24,6 @@ import { StatsSkeletonComponent } from '../shared/stats-skeleton';
   selector: 'app-stats',
   imports: [
     CommonModule, 
-    PageHeaderComponent, 
     OfflineBannerComponent,
     ZonesChartComponent,
     WeeklyChartComponent,
@@ -41,6 +40,7 @@ export class Stats {
   private authService = inject(AuthService);
   private networkStatus = inject(NetworkStatusService);
   private statsProcessor = inject(StatsProcessorService);
+  private pageHeaderService = inject(PageHeaderService);
 
   // Window width signals
   windowWidth = signal<number>(0);
@@ -68,6 +68,13 @@ export class Stats {
 
   // Effect para manejar window resize
   constructor() {
+    // Configurar el header de la página
+    this.pageHeaderService.setHeader({
+      title: 'Estadísticas de Kilometraje',
+      subtitle: 'Análisis detallado de tu progreso como corredor',
+      showBackButton: true
+    });
+
     effect(() => {
       const updateWindowWidth = () => {
         if (typeof window !== 'undefined') {

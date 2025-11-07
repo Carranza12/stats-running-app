@@ -3,8 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { AuthService } from '../core/services/auth.service';
-import { Sidebar } from '../shared/sidebar/sidebar';
-import { PageHeaderComponent } from '../shared/page-header';
+import { PageHeaderService } from '../core/services/page-header.service';
 
 interface RunningGoal {
   id: string;
@@ -34,7 +33,7 @@ interface ProfileData {
 
 @Component({
   selector: 'app-profile',
-  imports: [ ReactiveFormsModule, PageHeaderComponent],
+  imports: [ReactiveFormsModule],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './profile.css'
@@ -42,13 +41,16 @@ interface ProfileData {
 export class ProfileComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
+  private pageHeaderService = inject(PageHeaderService);
+
+  // Form controls
+  displayNameControl = new FormControl('', [Validators.required]);
+  weeklyGoalControl = new FormControl(25, [Validators.required, Validators.min(1), Validators.max(200)]);
+  dateOfBirthControl = new FormControl<string>('', [Validators.required]);
 
   // Signals para estado
   profilePhoto = signal<string>('');
   isUploadingPhoto = signal(false);
-  displayNameControl = new FormControl('', [Validators.required]);
-  weeklyGoalControl = new FormControl(25, [Validators.required, Validators.min(1), Validators.max(200)]);
-  dateOfBirthControl = new FormControl<string>('', [Validators.required]);
 
   // Desktop signals
   userName = signal('Nuevo Usuario');
@@ -60,27 +62,6 @@ export class ProfileComponent {
   showSidebar = signal(false);
   isMobileView = signal<boolean>(true);
 
-  // Effect para manejar window resize
-  constructor() {
-    effect(() => {
-      const updateWindowWidth = () => {
-        if (typeof window !== 'undefined') {
-          this.windowWidth.set(window.innerWidth);
-        } else {
-          this.windowWidth.set(0); // Default for SSR
-        }
-      };
-
-      // Initialize window width
-      updateWindowWidth();
-
-      // Handle window resize
-      const resizeHandler = () => updateWindowWidth();
-      window.addEventListener('resize', resizeHandler);
-
-      return () => window.removeEventListener('resize', resizeHandler);
-    });
-  }
   goalsOptions: RunningGoal[] = [
     { id: 'weekly-5k', label: 'Completar 5km semanales' },
     { id: 'marathon', label: 'Completar un maratón' },
@@ -102,6 +83,35 @@ export class ProfileComponent {
   calculatedMaxHR = signal<number | null>(null); // FCM calculada de fecha de nacimiento
   isSaving = signal(false);
   saveError = signal<string>('');
+
+  constructor() {
+    // Configurar el header de la página
+    this.pageHeaderService.setHeader({
+      title: 'Mi Perfil',
+      subtitle: 'Configura tu información personal y preferencias de entrenamiento',
+      showBackButton: true
+    });
+
+    // Effect para manejar window resize
+    effect(() => {
+      const updateWindowWidth = () => {
+        if (typeof window !== 'undefined') {
+          this.windowWidth.set(window.innerWidth);
+        } else {
+          this.windowWidth.set(0); // Default for SSR
+        }
+      };
+
+      // Initialize window width
+      updateWindowWidth();
+
+      // Handle window resize
+      const resizeHandler = () => updateWindowWidth();
+      window.addEventListener('resize', resizeHandler);
+
+      return () => window.removeEventListener('resize', resizeHandler);
+    });
+  }
 
   // Effect para inicializar componente
   private initEffect = effect(() => {

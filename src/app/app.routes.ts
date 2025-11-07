@@ -4,6 +4,7 @@ import { RegisterComponent } from './register/register';
 import { DashboardComponent } from './dashboard/dashboard';
 import { TrainingHistoryComponent } from './training-history/training-history';
 import { authGuard } from './core/guards/auth.guard';
+import { PageHeaderGuard } from './core/guards/page-header.guard';
 import { Stats } from './stats/stats';
 import { ProfileComponent } from './profile/profile';
 import { OfflineComponent } from './offline/offline';
@@ -18,9 +19,9 @@ export const routes: Routes = [
         canActivate: [authGuard],
         children: [
             { path: 'dashboard', component: DashboardComponent },
-            { path: 'training-history', component: TrainingHistoryComponent },
-            { path: 'my-stats', component: Stats },
-            { path: 'mi-perfil', component: ProfileComponent },
+            { path: 'training-history', component: TrainingHistoryComponent, canActivate: [PageHeaderGuard] },
+            { path: 'my-stats', component: Stats, canActivate: [PageHeaderGuard] },
+            { path: 'mi-perfil', component: ProfileComponent, canActivate: [PageHeaderGuard] },
             { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
         ]
     },

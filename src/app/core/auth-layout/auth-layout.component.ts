@@ -9,10 +9,12 @@ import { TrainingModalComponent } from '../../shared/training-modal/training-mod
 import { TrainingModalService } from '../../core/services/training-modal.service';
 import { BottomNavigationComponent } from '../../shared/bottom-navigation';
 import { DomSanitizer } from '@angular/platform-browser';
+import { PageHeaderService } from '../../core/services/page-header.service';
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 
 @Component({
   selector: 'app-auth-layout',
-  imports: [CommonModule, RouterOutlet, Sidebar, FabComponent, TrainingModalComponent, BottomNavigationComponent],
+  imports: [CommonModule, RouterOutlet, Sidebar, FabComponent, TrainingModalComponent, BottomNavigationComponent, PageHeaderComponent],
   templateUrl: './auth-layout.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './auth-layout.component.css'
@@ -23,6 +25,7 @@ export class AuthLayoutComponent {
   private trainingService = inject(TrainingService);
   private trainingModalService = inject(TrainingModalService);
   private sanitizer = inject(DomSanitizer);
+  private pageHeaderService = inject(PageHeaderService);
 
   // Window width signals
   windowWidth = signal<number>(0);
@@ -48,6 +51,9 @@ export class AuthLayoutComponent {
       }
     ]
   });
+
+  // Page header configuration from service
+  pageHeaderConfig = computed(() => this.pageHeaderService.config());
 
   // Training modal state from service
   get showTrainingModal() {
@@ -111,13 +117,12 @@ export class AuthLayoutComponent {
     this.trainingModalService.closeModal();
   }
 
-  handleTrainingSave(trainingData: any) {
-    // El guardado se maneja dentro del TrainingModalComponent
-    // Solo necesitamos cerrar el modal aquí
-    this.closeTrainingModal();
-  }
-
   handleNavigation(route: string) {
     this.router.navigate([route]);
+  }
+
+  handleHeaderBack() {
+    // Navigate back in history
+    window.history.back();
   }
 }

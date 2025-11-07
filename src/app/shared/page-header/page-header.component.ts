@@ -15,7 +15,6 @@ export class PageHeaderComponent {
   showBackButton = input<boolean>(true);
   showOnMobile = input<boolean>(true);
   showOnDesktop = input<boolean>(true);
-  mobileFixed = input<boolean>(false);
   
   // Outputs
   back = output<void>();

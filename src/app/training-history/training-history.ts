@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Firestore, collection, query, orderBy, limit, getDocs, startAfter, QueryDocumentSnapshot, where } from '@angular/fire/firestore';
 import { AuthService } from '../core/services/auth.service';
 import { TrainingService, Training } from '../core/services/training.service';
-import { PageHeaderComponent } from '../shared/page-header';
+import { PageHeaderService } from '../core/services/page-header.service';
 import { TrainingHistorySkeletonComponent } from '../shared/training-history-skeleton';
 
 interface TrainingLap {
@@ -23,7 +23,7 @@ interface TrainingWithLaps extends Omit<Training, 'laps'> {
 
 @Component({
   selector: 'app-training-history',
-  imports: [PageHeaderComponent, TrainingHistorySkeletonComponent],
+  imports: [TrainingHistorySkeletonComponent],
   templateUrl: './training-history.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './training-history.css'
@@ -34,6 +34,7 @@ export class TrainingHistoryComponent {
   private authService = inject(AuthService);
   private trainingService = inject(TrainingService);
   private injector = inject(Injector);
+  private pageHeaderService = inject(PageHeaderService);
 
   trainings = signal<Training[]>([]);
   groupedTrainings = signal<Map<string, Training[]>>(new Map());
@@ -58,7 +59,12 @@ export class TrainingHistoryComponent {
 
   // Effect para manejar window resize
   constructor() {
-
+    // Configurar el header de la página
+    this.pageHeaderService.setHeader({
+      title: 'Historial de Entrenamientos',
+      subtitle: 'Revisa tus sesiones de entrenamiento anteriores',
+      showBackButton: true
+    });
 
     // Initialize trainings
     this.loadTrainings();
