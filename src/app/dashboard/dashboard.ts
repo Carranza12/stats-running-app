@@ -7,10 +7,11 @@ import { NetworkStatusService } from '../core/services/network-status.service';
 import { PwaService } from '../core/services/pwa.service';
 import { Training } from '../core/services/training.service';
 import { TrainingModalService } from '../core/services/training-modal.service';
+import { DashboardSkeletonComponent } from '../shared/dashboard-skeleton';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CommonModule],
+  imports: [CommonModule, DashboardSkeletonComponent],
   templateUrl: './dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './dashboard.css'
@@ -25,12 +26,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   showSidebar = signal(false);
   editTrainingData = signal<any>(null);
+  isLoadingData = signal(true);
 
   private isMobile(): boolean {
     if (typeof window !== 'undefined') {
-      return window.innerWidth < 768; // md breakpoint
+      return window.innerWidth < 768;
     }
-    return true; // Asumir móvil por defecto si no hay window
+    return true;
   }
 
   userName = signal('Nuevo Usuario');
@@ -38,12 +40,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   runnerType = signal('Principiante');
   weeklyGoal = signal(25);
 
-  // Estado de datos
   isOffline = signal<boolean>(false);
   dataFromCache = signal<boolean>(false);
   isMobileView = signal<boolean>(true);
 
-  // Datos dinámicos calculados desde entrenamientos
   userData = signal({
     streak: '0 días corriendo seguidos',
     target: {
@@ -80,7 +80,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.isMobileView.set(this.isMobile());
 
-    // Suscribirse al estado de conexión
     this.networkStatus.online$.subscribe(isOnline => {
       this.isOffline.set(!isOnline);
     });
@@ -108,16 +107,26 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private async loadProfile() {
     try {
       const user = this.authService.currentUser();
+      console.log('Current user:', user);
       if (user) {
         const profileData = await this.authService.getProfile(user.uid) as Record<string, unknown>;
-        this.userName.set((profileData['displayName'] as string) ?? 'Nuevo Usuario');
+        console.log('Profile data:', profileData);
+        console.log("username antes de setear valores", this.userName());
+        this.userName.set((profileData['displayName'] as string) || 'Nuevo Usuario');
+        console.log("username después de setear valores", this.userName());
         this.profilePhoto.set((profileData['photoURL'] as string) ?? '');
+        console.log("profilePhoto después de setear valores", this.profilePhoto());
         this.runnerType.set(this.getRunnerTypeLabel((profileData['runnerType'] as string) ?? 'principiante'));
+        console.log("runnerType después de setear valores", this.runnerType());
         this.weeklyGoal.set((profileData['weeklyGoal'] as number) ?? 25);
+        console.log("weeklyGoal después de setear valores", this.weeklyGoal());
       }
     } catch (error) {
       console.error('Error loading profile:', error);
       // Mantener valores por defecto
+    } finally {
+
+      this.isLoadingData.set(false);
     }
   }
 

@@ -19,6 +19,14 @@
   <div class="flex-1 overflow-y-auto md:pt-0" [class.mt-[72px]]="!isOffline() && !isDesktop()" [class.mt-[120px]]="isOffline() && !isDesktop()">
     <!-- Content wrapper with padding for fixed bottom nav -->
     <div class="pb-24 md:pb-8">
+      
+      <!-- Loading Skeleton -->
+      @if (isLoadingData()) {
+        <app-stats-skeleton></app-stats-skeleton>
+      }
+
+      <!-- Loaded Content -->
+      @if (!isLoadingData()) {
       <!-- Contenido principal -->
       <main class="px-4 md:px-6 py-6 md:py-8 space-y-6 md:space-y-8 max-w-4xl xl:max-w-6xl mx-auto">
         <!-- Gráfico Distribución por Zonas (solo si tiene zonas habilitadas) -->
@@ -46,6 +54,7 @@
 
        
       </main>
+      }
     </div>
   </div>
   </div>

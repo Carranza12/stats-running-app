@@ -18,6 +18,7 @@ import { WeeklyChartComponent } from './weekly-chart/weekly-chart.component';
 import { YearlyChartComponent } from './yearly-chart/yearly-chart.component';
 import { StatsProcessorService } from './services';
 import type { ChartDataPoint, TrainingZones } from './services';
+import { StatsSkeletonComponent } from '../shared/stats-skeleton';
 
 @Component({
   selector: 'app-stats',
@@ -27,7 +28,8 @@ import type { ChartDataPoint, TrainingZones } from './services';
     OfflineBannerComponent,
     ZonesChartComponent,
     WeeklyChartComponent,
-    YearlyChartComponent
+    YearlyChartComponent,
+    StatsSkeletonComponent
   ],
   templateUrl: './stats.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +62,7 @@ export class Stats {
 
   // Estado de conexión
   isOffline = signal<boolean>(false);
+  isLoadingData = signal<boolean>(true);
 
   totalDistance = signal(1234);
 
@@ -120,6 +123,7 @@ export class Stats {
         this.zonesData.set(zonesData);
         console.log("📊 Datos de zonas calculados:", this.zonesData());
       }
+      this.isLoadingData.set(false);
     });
 
     this.trainingService.getLast12WeeksTrainings(userId).subscribe(data => {

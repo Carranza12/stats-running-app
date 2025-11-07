@@ -7,3 +7,7 @@ export * from './pwa-update-prompt/pwa-update-prompt.component';
 export * from './sidebar/sidebar';
 export * from './bottom-navigation';
 export * from './page-header';
+export * from './skeleton';
+export * from './dashboard-skeleton';
+export * from './stats-skeleton';
+export * from './training-history-skeleton';

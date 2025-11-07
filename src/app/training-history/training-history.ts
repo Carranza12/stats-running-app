@@ -5,6 +5,7 @@ import { Firestore, collection, query, orderBy, limit, getDocs, startAfter, Quer
 import { AuthService } from '../core/services/auth.service';
 import { TrainingService, Training } from '../core/services/training.service';
 import { PageHeaderComponent } from '../shared/page-header';
+import { TrainingHistorySkeletonComponent } from '../shared/training-history-skeleton';
 
 interface TrainingLap {
   id: string;
@@ -22,7 +23,7 @@ interface TrainingWithLaps extends Omit<Training, 'laps'> {
 
 @Component({
   selector: 'app-training-history',
-  imports: [PageHeaderComponent],
+  imports: [PageHeaderComponent, TrainingHistorySkeletonComponent],
   templateUrl: './training-history.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './training-history.css'
