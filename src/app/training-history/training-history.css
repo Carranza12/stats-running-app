@@ -1,9 +1,10 @@
 /* Fix viewport para móviles */
 :host {
   display: block;
-  height: 100vh;
-  height: 100dvh;
-  height: -webkit-fill-available;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
+  background-color: #111827; /* bg-gray-900 */
 }
 
 /* Animations */

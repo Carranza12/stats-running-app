@@ -28,16 +28,13 @@ export class AuthService {
   private profileCache = new Map<string, { data: unknown, timestamp: number }>();
   private readonly PROFILE_CACHE_DURATION = 10 * 60 * 1000; // 10 minutos
 
-  currentUser = toSignal(
-    runInInjectionContext(this.injector, () => authState(this.auth)),
-    { initialValue: null }
-  );
+  currentUser = toSignal(authState(this.auth), { initialValue: null });
   isAuthenticated = computed(() => !!this.currentUser());
   readonly isAuthenticated$ = toObservable(this.isAuthenticated);
 
   async login(email: string, password: string) {
     try {
-      const userCredential = await runInInjectionContext(this.injector, () => 
+      const userCredential = await runInInjectionContext(this.injector, () =>
         signInWithEmailAndPassword(this.auth, email, password)
       );
       return userCredential.user;
@@ -48,13 +45,13 @@ export class AuthService {
 
   async register(email: string, password: string, displayName: string) {
     try {
-      const userCredential = await runInInjectionContext(this.injector, () => 
+      const userCredential = await runInInjectionContext(this.injector, () =>
         createUserWithEmailAndPassword(this.auth, email, password)
       );
       const user = userCredential.user;
 
       // Create user document in Firestore
-      await runInInjectionContext(this.injector, () => 
+      await runInInjectionContext(this.injector, () =>
         setDoc(doc(this.firestore, 'users', user.uid), {
           email,
           displayName,
@@ -98,8 +95,8 @@ export class AuthService {
 
       // Update Firebase Auth profile if displayName changed
       if (data.displayName && this.currentUser()) {
-        await runInInjectionContext(this.injector, () => 
-          updateFirebaseProfile(this.currentUser()!, { displayName: data.displayName })
+        await runInInjectionContext(this.injector, () =>
+          updateFirebaseProfile(this.currentUser() as User, { displayName: data.displayName })
         );
       }
     } catch (error: unknown) {
@@ -130,22 +127,23 @@ export class AuthService {
     }
 
     try {
-      const userSnap = await runInInjectionContext(this.injector, async () => {
+      const profileData = await runInInjectionContext(this.injector, async () => {
         const userRef = doc(this.firestore, 'users', userId);
-        return getDoc(userRef);
+        const userSnap = await getDoc(userRef);
+
+        if (userSnap.exists()) {
+          return userSnap.data();
+        } else {
+          throw new Error('Perfil no encontrado');
+        }
       });
 
-      if (userSnap.exists()) {
-        const profileData = userSnap.data();
-        // Cachear los datos
-        this.profileCache.set(userId, {
-          data: profileData,
-          timestamp: Date.now()
-        });
-        return profileData;
-      } else {
-        throw new Error('Perfil no encontrado');
-      }
+      // Cachear los datos
+      this.profileCache.set(userId, {
+        data: profileData,
+        timestamp: Date.now()
+      });
+      return profileData;
     } catch (error: unknown) {
       // Si hay error pero tenemos datos cacheados, usarlos
       if (cached) {
@@ -157,12 +155,10 @@ export class AuthService {
 
   async uploadProfilePhoto(userId: string, file: File): Promise<string> {
     try {
-      const snapshot = await runInInjectionContext(this.injector, () => 
-        uploadBytes(ref(this.storage, `profile-photos/${userId}`), file)
-      );
-      const downloadURL = await runInInjectionContext(this.injector, () => 
-        getDownloadURL(snapshot.ref)
-      );
+      const downloadURL = await runInInjectionContext(this.injector, async () => {
+        const snapshot = await uploadBytes(ref(this.storage, `profile-photos/${userId}`), file);
+        return getDownloadURL(snapshot.ref);
+      });
       return downloadURL;
     } catch (error: unknown) {
       throw new Error('Error al subir la foto de perfil');

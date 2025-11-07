@@ -9,6 +9,7 @@
     min-height: 100vh;
     min-height: -webkit-fill-available;
     overflow: auto;
+    background-color: #111827; /* bg-gray-900 */
   }
 
   /* Custom typography styles */

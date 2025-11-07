@@ -58,24 +58,7 @@ export class TrainingHistoryComponent {
 
   // Effect para manejar window resize
   constructor() {
-    effect(() => {
-      const updateWindowWidth = () => {
-        if (typeof window !== 'undefined') {
-          this.windowWidth.set(window.innerWidth);
-        } else {
-          this.windowWidth.set(0); // Default for SSR
-        }
-      };
 
-      // Initialize window width
-      updateWindowWidth();
-
-      // Handle window resize
-      const resizeHandler = () => updateWindowWidth();
-      window.addEventListener('resize', resizeHandler);
-
-      return () => window.removeEventListener('resize', resizeHandler);
-    });
 
     // Initialize trainings
     this.loadTrainings();
@@ -125,7 +108,7 @@ export class TrainingHistoryComponent {
     try {
       this.isLoadingMore.set(true);
       const currentUser = this.authService.currentUser();
-      
+
       if (!currentUser) {
         console.error('Usuario no autenticado');
         this.hasMore.set(false);
@@ -161,7 +144,7 @@ export class TrainingHistoryComponent {
 
       // Agregar los nuevos entrenamientos a la lista existente
       this.trainings.update(current => [...current, ...trainingsData]);
-      
+
       // Reagrupar todos los entrenamientos
       this.groupTrainings(this.trainings());
     } catch (error) {
@@ -185,12 +168,12 @@ export class TrainingHistoryComponent {
 
   groupTrainings(trainings: Training[]): void {
     const grouped = new Map<string, Training[]>();
-    
+
     trainings.forEach(training => {
       // Normalizar fecha: asegurar que esté en formato YYYY-MM-DD
       // sin problemas de zona horaria
       const normalizedDate = this.normalizeDateString(training.date);
-      
+
       if (!grouped.has(normalizedDate)) {
         grouped.set(normalizedDate, []);
       }
@@ -277,7 +260,7 @@ export class TrainingHistoryComponent {
         // 2. Very long time for short distance (walking pace)
         // 3. Alternate pattern (odd laps = carrera, even laps = descanso)
         if (distanceInMeters < 100 ||
-            (distanceInMeters > 0 && timeInSeconds / distanceInMeters > 10)) { // More than 10 seconds per meter = very slow
+          (distanceInMeters > 0 && timeInSeconds / distanceInMeters > 10)) { // More than 10 seconds per meter = very slow
           lapType = 'descanso';
         } else if (index % 2 === 1) { // Even index (0-based) = odd lap number = potentially rest
           lapType = 'descanso';
@@ -294,7 +277,7 @@ export class TrainingHistoryComponent {
         };
       }) || []
     };
-    
+
     this.selectedTraining.set(transformedTraining);
     // Marcar todas las fotos como cargando y mostrar loading general
     if (training.photoUrls && training.photoUrls.length > 0) {
@@ -398,7 +381,7 @@ export class TrainingHistoryComponent {
     const current = this.loadingPhotos();
     current.delete(photoUrl);
     this.loadingPhotos.set(new Set(current));
-    
+
     // Si no hay más fotos cargando, ocultar el loading general
     if (current.size === 0) {
       this.detailsLoading.set(false);
@@ -421,10 +404,10 @@ export class TrainingHistoryComponent {
 
   formatDate(dateString: string): string {
     const date = new Date(dateString);
-    return date.toLocaleDateString('es-MX', { 
-      year: 'numeric', 
-      month: 'short', 
-      day: 'numeric' 
+    return date.toLocaleDateString('es-MX', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
     });
   }
 
@@ -432,11 +415,11 @@ export class TrainingHistoryComponent {
     // Parsear la fecha sin considerar zona horaria (formato YYYY-MM-DD)
     const [year, month, day] = dateString.split('-').map(Number);
     const date = new Date(year, month - 1, day); // month es 0-indexed en Date
-    return date.toLocaleDateString('es-MX', { 
+    return date.toLocaleDateString('es-MX', {
       weekday: 'long',
-      year: 'numeric', 
-      month: 'short', 
-      day: 'numeric' 
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
     });
   }
 
@@ -455,9 +438,9 @@ export class TrainingHistoryComponent {
     }
 
     // Convertir duración total a segundos
-    const totalSeconds = 
-      (training.duration.hours * 3600) + 
-      (training.duration.minutes * 60) + 
+    const totalSeconds =
+      (training.duration.hours * 3600) +
+      (training.duration.minutes * 60) +
       training.duration.seconds;
 
     // Calcular segundos por kilómetro
@@ -497,7 +480,7 @@ export class TrainingHistoryComponent {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   }
 
-    // Helper function to convert H:MM:SS to total minutes
+  // Helper function to convert H:MM:SS to total minutes
   private timeStringToMinutes(timeString: string): number {
     if (!timeString || !timeString.includes(':')) return 0;
     const parts = timeString.split(':');
@@ -517,7 +500,7 @@ export class TrainingHistoryComponent {
   formatLapDistance(lap: TrainingLap): string {
     const distanceKm = lap.distanceKm || 0;
     const distanceMeters = lap.distanceMeters || 0;
-    
+
     if (distanceKm > 0 && distanceMeters > 0) {
       // Show decimal format: 1.2 km
       const totalKm = distanceKm + (distanceMeters / 1000);

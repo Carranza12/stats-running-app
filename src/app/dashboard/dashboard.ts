@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, OnInit, ChangeDetectionStrategy, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../core/services/auth.service';
 import { Router } from '@angular/router';
@@ -16,7 +16,7 @@ import { DashboardSkeletonComponent } from '../shared/dashboard-skeleton';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './dashboard.css'
 })
-export class DashboardComponent implements OnInit, OnDestroy {
+export class DashboardComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
   private trainingService = inject(TrainingService);
@@ -27,6 +27,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
   showSidebar = signal(false);
   editTrainingData = signal<any>(null);
   isLoadingData = signal(true);
+  private dataLoaded = signal(false);
+
+  // Effect en el contexto de inyección
+  private userDataEffect = effect(() => {
+    const user = this.authService.currentUser();
+    if (user && !this.dataLoaded()) {
+      this.dataLoaded.set(true);
+      this.loadUserData();
+    } else if (!user) {
+      this.dataLoaded.set(false);
+      this.resetToDefaults();
+    }
+  });
 
   private isMobile(): boolean {
     if (typeof window !== 'undefined') {
@@ -84,48 +97,88 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.isOffline.set(!isOnline);
     });
 
-    this.loadProfile();
-    this.loadTrainingStats();
-
-    // Revisar si hay un entrenamiento para editar
     const editData = localStorage.getItem('editTraining');
     if (editData) {
       try {
         const training = JSON.parse(editData);
         this.trainingModalService.openModal(training);
-        localStorage.removeItem('editTraining'); // Limpiar después de usar
+        localStorage.removeItem('editTraining');
       } catch (error) {
         console.error('Error parsing edit training data:', error);
       }
     }
   }
 
-  ngOnDestroy() {
-    // No cleanup needed - directive handles its own cleanup
+  private async loadUserData() {
+    const user = this.authService.currentUser();
+    console.log('Loading user data for:', user);
+
+    if (user) {
+      this.isLoadingData.set(true);
+ 
+        this.loadProfile(),
+        this.loadTrainingStats()
+      
+    } else {
+      // Usuario no disponible, usar valores por defecto
+      console.log('No user available, using defaults');
+      this.resetToDefaults();
+    }
+  }
+
+  private resetToDefaults() {
+    this.userName.set('Nuevo Usuario');
+    this.profilePhoto.set('');
+    this.runnerType.set('Principiante');
+    this.weeklyGoal.set(25);
+    this.userData.set({
+      streak: '0 días corriendo seguidos',
+      target: {
+        current: 0,
+        goal: 25,
+        percentage: 0
+      },
+      stats: {
+        totalDistance: 0,
+        peakDistance: 0,
+        totalTrainings: 0,
+        totalDuration: 0,
+        avgPace: 0,
+        avgDistance: 0
+      },
+      events: [
+        {
+          title: 'Carrera CDMX',
+          description: 'Únete al maratón de 10KM en el centro histórico de la Ciudad de México',
+          type: 'success'
+        },
+        {
+          title: 'Ruta del Vino',
+          description: 'Carrera de 5KM por los viñedos de Valle de Guadalupe',
+          type: 'primary'
+        }
+      ]
+    });
+    this.dataFromCache.set(false);
+    this.isLoadingData.set(false);
   }
 
   private async loadProfile() {
     try {
       const user = this.authService.currentUser();
-      console.log('Current user:', user);
+      console.log('Loading profile for user:', user?.uid);
+
       if (user) {
         const profileData = await this.authService.getProfile(user.uid) as Record<string, unknown>;
         console.log('Profile data:', profileData);
-        console.log("username antes de setear valores", this.userName());
         this.userName.set((profileData['displayName'] as string) || 'Nuevo Usuario');
-        console.log("username después de setear valores", this.userName());
         this.profilePhoto.set((profileData['photoURL'] as string) ?? '');
-        console.log("profilePhoto después de setear valores", this.profilePhoto());
         this.runnerType.set(this.getRunnerTypeLabel((profileData['runnerType'] as string) ?? 'principiante'));
-        console.log("runnerType después de setear valores", this.runnerType());
         this.weeklyGoal.set((profileData['weeklyGoal'] as number) ?? 25);
-        console.log("weeklyGoal después de setear valores", this.weeklyGoal());
       }
     } catch (error) {
       console.error('Error loading profile:', error);
-      // Mantener valores por defecto
     } finally {
-
       this.isLoadingData.set(false);
     }
   }
@@ -133,6 +186,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private async loadTrainingStats() {
     try {
       const user = this.authService.currentUser();
+      console.log('Loading training stats for user:', user?.uid);
+
       if (user) {
         // Obtener entrenamientos de los últimos 30 días para estadísticas
         const endDate = new Date().toISOString().split('T')[0];
@@ -180,6 +235,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
           stats: stats,
           events: this.userData().events // Mantener eventos hardcodeados por ahora
         });
+      } else {
+        console.warn('No user found for training stats, skipping');
       }
     } catch (error) {
       console.error('Error loading training stats:', error);
