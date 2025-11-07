@@ -1,0 +1,345 @@
+<div class="space-y-3">
+  <!-- Tipo de entrenamiento seleccionado -->
+  <div class="bg-gray-800/50 rounded-lg px-3 py-2 border border-gray-700">
+    <div class="text-[10px] md:text-xs text-gray-400 uppercase tracking-wide mb-0.5">Tipo de entrenamiento</div>
+    <div class="text-sm md:text-base font-semibold text-blue-400">{{trainingType()}}</div>
+  </div>
+
+  <!-- Título del entrenamiento -->
+  <div>
+    <label class="block text-xs md:text-sm font-medium mb-1.5">Título del entrenamiento</label>
+    <input type="text" placeholder="Ej: Fartlek matutino, Series 400m, etc." [value]="title()" (input)="titleChange.emit($any($event.target).value)"
+      class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-sm md:text-base placeholder:text-xs md:placeholder:text-sm">
+  </div>
+
+  <!-- Distancia (oculta para Entrenamiento cruzado) -->
+  @if (trainingType() !== 'Entrenamiento cruzado') {
+  <div>
+    <label class="block text-xs font-medium mb-1.5">Distancia total del entrenamiento</label>
+    <div class="flex justify-center">
+      <div class="grid grid-cols-2 gap-2 max-w-xs w-full">
+        <!-- Kilómetros -->
+        <div>
+          <input type="number" min="0" step="1" placeholder="0" [value]="kilometers()" (input)="kilometersChange.emit(+$any($event.target).value)"
+            class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
+          <div class="text-center text-gray-400 text-[10px] mt-0.5">km</div>
+        </div>
+
+        <!-- Metros -->
+        <div>
+          <input type="number" min="0" max="999" step="1" placeholder="0" [value]="meters()" (input)="metersChange.emit(+$any($event.target).value)"
+            class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
+          <div class="text-center text-gray-400 text-[10px] mt-0.5">metros</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Duración -->
+  <div>
+    <label class="block text-xs font-medium mb-1.5">Duración del entrenamiento</label>
+    <div class="grid grid-cols-3 gap-2">
+      <!-- Horas -->
+      <div>
+        <input type="number" min="0" placeholder="00" [value]="hours()" (input)="hoursChange.emit(+$any($event.target).value)"
+          class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
+        <div class="text-center text-gray-400 text-[10px] mt-0.5">horas</div>
+      </div>
+
+      <!-- Minutos -->
+      <div>
+        <input type="number" min="0" max="59" placeholder="00" [value]="minutes()" (input)="minutesChange.emit(+$any($event.target).value)"
+          class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
+        <div class="text-center text-gray-400 text-[10px] mt-0.5">minutos</div>
+      </div>
+
+      <!-- Segundos -->
+      <div>
+        <input type="number" min="0" max="59" placeholder="00" [value]="seconds()" (input)="secondsChange.emit(+$any($event.target).value)"
+          class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
+        <div class="text-center text-gray-400 text-[10px] mt-0.5">segundos</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Campos específicos para Entrenamiento de pista o de intensidad -->
+  @if (trainingType() === 'Entrenamiento de pista o de intensidad') {
+  <!-- Calentamiento -->
+  <div>
+    <label class="block text-xs font-medium mb-1.5">Notas de calentamiento</label>
+    <textarea placeholder="Agrega los detalles de tu calentamiento (ejercicios, duración, intensidad...)" rows="2"
+      [value]="warmup()" (input)="warmupChange.emit($any($event.target).value)"
+      class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
+          </textarea>
+
+    <!-- Datos del calentamiento -->
+    <label class="block text-xs font-medium mb-1.5 mt-3">Datos del calentamiento</label>
+    <div class="grid grid-cols-4 gap-2">
+      <div>
+        <label class="block text-[10px] text-gray-400 mb-1">Distancia (km)</label>
+        <input type="number" min="0" step="0.1" placeholder="0.0" [value]="warmupDistance()" (input)="warmupDistanceChange.emit(+$any($event.target).value)"
+          class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-[10px] text-gray-400 mb-1">Tiempo (min)</label>
+        <input type="number" min="0" placeholder="0" [value]="warmupTime()" (input)="warmupTimeChange.emit(+$any($event.target).value)"
+          class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-[10px] text-gray-400 mb-1">Pulso (bpm)</label>
+        <input type="number" min="60" max="220" placeholder="120" [value]="warmupHeartRate()" (input)="warmupHeartRateChange.emit(+$any($event.target).value)"
+          class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-[10px] text-gray-400 mb-1">Ritmo (min/km)</label>
+        <input type="text" readonly [value]="warmupPace()" placeholder="--:--"
+          class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-700/50 border border-gray-600 text-gray-300 cursor-not-allowed">
+      </div>
+    </div>
+  </div>
+
+  <!-- Laps/Segmentos -->
+  <div>
+    <div class="flex items-center justify-between mb-3">
+      <label class="block text-xs font-medium">Laps/Segmentos</label>
+      <button type="button" (click)="addLap()"
+        class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors flex items-center gap-1">
+        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        Agregar Lap
+      </button>
+    </div>
+
+    <!-- Lista de laps -->
+    @if((laps().length || 0) > 0){
+    <div class="space-y-3">
+      @for (lap of laps(); track lap.id; let i = $index) {
+      <div class="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50">
+
+        <!-- Header del lap -->
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-gray-400">Lap {{i + 1}}</span>
+            <select [value]="lap.type" (change)="updateLapType(lap.id, $any($event.target).value)"
+              class="px-2 py-1 bg-gray-800/50 border border-gray-700 rounded text-xs">
+              <option value="carrera">🏃 Carrera</option>
+              <option value="descanso">⏸️ Descanso</option>
+            </select>
+          </div>
+          <button type="button" (click)="removeLap(lap.id)" class="text-red-400 hover:text-red-300 p-1">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Campos del lap -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Tipo de descanso (solo para descansos) -->
+          @if (lap.type === 'descanso') {
+          <div class="col-span-2">
+            <label class="block text-[10px] text-gray-400 mb-1">Tipo de descanso</label>
+            <div class="flex gap-2">
+              <label class="flex items-center">
+                <input type="radio" name="restType-{{lap.id}}" value="distancia"
+                  [checked]="lap.restType === 'distancia' || !lap.restType"
+                  (change)="updateLapRestType(lap.id, 'distancia')" class="mr-1">
+                <span class="text-xs">Por distancia</span>
+              </label>
+              <label class="flex items-center">
+                <input type="radio" name="restType-{{lap.id}}" value="tiempo"
+                  [checked]="lap.restType === 'tiempo'" (change)="updateLapRestType(lap.id, 'tiempo')"
+                  class="mr-1">
+                <span class="text-xs">Por tiempo</span>
+              </label>
+            </div>
+          </div>
+          }
+
+          <!-- Primera fila: Distancia (para carreras o descansos por distancia) -->
+          @if (lap.type === 'carrera' || (lap.type === 'descanso' && lap.restType !== 'tiempo')) {
+          <div class="col-span-2">
+            <label class="block text-[10px] text-gray-400 mb-1">Distancia</label>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <input type="number" min="0" step="1" placeholder="0" [value]="lap.distanceKm || ''"
+                  (input)="updateLapDistanceKm(lap.id, +$any($event.target).value)"
+                  class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                <div class="text-center text-gray-400 text-[9px] mt-0.5">km</div>
+              </div>
+              <div>
+                <input type="number" min="0" max="999" step="1" placeholder="0" [value]="lap.distanceMeters || ''"
+                  (input)="updateLapDistanceMeters(lap.id, +$any($event.target).value)"
+                  class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+                <div class="text-center text-gray-400 text-[9px] mt-0.5">metros</div>
+              </div>
+            </div>
+          </div>
+          }
+
+          <!-- Segunda fila: Tiempo y Pulso -->
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-1">Tiempo (H:MM:SS)</label>
+            <input type="text" placeholder="0:00:00" [value]="lap.time || ''"
+              (input)="updateLapTime(lap.id, $any($event.target).value)"
+              class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-1">Pulso (bpm)</label>
+            <input type="number" min="60" max="220" placeholder="140" [value]="lap.heartRate || ''"
+              (input)="updateLapHeartRate(lap.id, +$any($event.target).value)"
+              class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+          </div>
+
+          <!-- Tercera fila: Pace (solo para carreras o descansos con distancia) -->
+          @if (lap.type === 'carrera' || (lap.type === 'descanso' && lap.restType !== 'tiempo')) {
+          <div class="col-span-2">
+            <label class="block text-[10px] text-gray-400 mb-1">Ritmo (min/km)</label>
+            <input type="text" readonly [value]="getLapPace(lap)" placeholder="--:--"
+              class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-700/50 border border-gray-600 text-gray-300 cursor-not-allowed">
+          </div>
+          }
+        </div>
+      </div>
+      }
+    </div>
+    }
+
+    @if((laps().length || 0) === 0){
+    <div class="text-center py-4 text-gray-500 text-sm">
+      No hay laps agregados. Haz clic en "Agregar Lap" para comenzar.
+    </div>
+    }
+    <!-- Mensaje cuando no hay laps -->
+
+  </div>
+
+  <!-- Trabajo Principal -->
+  <div>
+    <label class="block text-xs font-medium mb-1.5">Notas de trabajo principal</label>
+    <textarea
+      placeholder="Explica los detalles de tu entrenamiento: series, repeticiones, ritmo, cómo te sentiste, cuándo recuperaste..."
+      rows="3" [value]="mainWork()" (input)="mainWorkChange.emit($any($event.target).value)"
+      class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
+          </textarea>
+  </div>
+
+  <!-- Enfriamiento -->
+  <div>
+    <label class="block text-xs font-medium mb-1.5">Notas de enfriamiento</label>
+    <textarea placeholder="Describe tu enfriamiento: trote suave, estiramientos, duración..." rows="2"
+      [value]="cooldown()" (input)="cooldownChange.emit($any($event.target).value)"
+      class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
+          </textarea>
+
+    <!-- Datos del enfriamiento -->
+    <label class="block text-xs font-medium mb-1.5 mt-3">Datos del enfriamiento</label>
+    <div class="grid grid-cols-4 gap-2">
+      <div>
+        <label class="block text-[10px] text-gray-400 mb-1">Distancia (km)</label>
+        <input type="number" min="0" step="0.1" placeholder="0.0" [value]="cooldownDistance()" (input)="cooldownDistanceChange.emit(+$any($event.target).value)"
+          class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-[10px] text-gray-400 mb-1">Tiempo (min)</label>
+        <input type="number" min="0" placeholder="0" [value]="cooldownTime()" (input)="cooldownTimeChange.emit(+$any($event.target).value)"
+          class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-[10px] text-gray-400 mb-1">Pulso (bpm)</label>
+        <input type="number" min="60" max="220" placeholder="100" [value]="cooldownHeartRate()" (input)="cooldownHeartRateChange.emit(+$any($event.target).value)"
+          class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-[10px] text-gray-400 mb-1">Ritmo (min/km)</label>
+        <input type="text" readonly [value]="cooldownPace()" placeholder="--:--"
+          class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-700/50 border border-gray-600 text-gray-300 cursor-not-allowed">
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Escala del esfuerzo -->
+  <div>
+    <label class="block text-xs font-medium mb-1.5">Escala del esfuerzo</label>
+    <p class="text-[10px] text-gray-400 mb-2">1 = Súper fácil • 10 = Muy duro</p>
+    <div class="grid grid-cols-10 gap-1.5">
+      @for (level of [1,2,3,4,5,6,7,8,9,10]; track level) {
+      <button type="button" (click)="effortChange.emit(level)"
+        class="aspect-square rounded-lg flex items-center justify-center font-bold text-xs transition-all duration-200"
+        [class]="getEffortClasses(level)">
+        {{level}}
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- Pulso promedio (solo para entrenamientos que no sean pista/intensidad) -->
+  @if (trainingType() !== 'Entrenamiento de pista o de intensidad') {
+  <div>
+    <label class="block text-xs font-medium mb-1.5">Pulso promedio (opcional)</label>
+    <input type="number" min="60" max="220" placeholder="140" [value]="averageHeartRate() || ''" (input)="averageHeartRateChange.emit(+$any($event.target).value)"
+      class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-sm placeholder:text-xs">
+    <div class="text-[10px] text-gray-400 mt-1">BPM (latidos por minuto)</div>
+  </div>
+  }
+
+  <!-- Notas -->
+  <div>
+    <label class="block text-xs font-medium mb-1.5">Notas adicionales</label>
+    <textarea placeholder="Describe cómo te sentiste, detalles del entrenamiento..." rows="2"
+      [value]="notes()" (input)="notesChange.emit($any($event.target).value)"
+      class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
+        </textarea>
+  </div>
+
+  <!-- Evidencias/Fotos -->
+  <div>
+    <label class="block text-xs font-medium mb-1.5">Evidencias (Fotos)</label>
+    <input type="file" multiple accept="image/*" (change)="fileSelect.emit($event)" class="hidden" #fileInput>
+    <button (click)="fileInput.click()"
+      class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border-2 border-dashed border-gray-700 hover:border-blue-500 transition-colors">
+      <svg class="w-5 h-5 mx-auto mb-0.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      <span class="text-gray-400 text-xs">Agregar fotos</span>
+    </button>
+
+    <!-- Preview de fotos -->
+    @if (existingPhotos().length > 0 || selectedPhotos().length > 0) {
+    <div class="grid grid-cols-2 gap-3 mt-3">
+      <!-- Fotos existentes -->
+      @for (photoUrl of existingPhotos(); track $index) {
+      <div class="relative">
+        <img [src]="photoUrl" (click)="expandPhoto.emit(photoUrl)"
+          class="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity">
+        <div class="absolute top-1 left-1 bg-blue-500 text-white text-xs px-1.5 py-0.5 rounded">
+          Existente
+        </div>
+        <button (click)="removeExistingPhoto.emit($index); $event.stopPropagation()"
+          class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white text-xs hover:bg-red-600">
+          ✕
+        </button>
+      </div>
+      }
+      <!-- Fotos nuevas -->
+      @for (photo of selectedPhotos(); track $index) {
+      <div class="relative">
+        <img [src]="photo.preview" (click)="expandPhoto.emit(photo.preview)"
+          class="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity">
+        <div class="absolute top-1 left-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded">
+          Nueva
+        </div>
+        <button (click)="removePhoto.emit($index); $event.stopPropagation()"
+          class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white text-xs hover:bg-red-600">
+          ✕
+        </button>
+      </div>
+      }
+    </div>
+    }
+  </div>
+</div>

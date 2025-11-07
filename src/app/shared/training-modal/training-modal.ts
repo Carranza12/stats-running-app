@@ -4,6 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { FirebaseService } from '../../core/services/firebase.service';
 import { Router } from '@angular/router';
+import { StepDateTimeComponent } from './steps/step-date-time.component';
+import { StepTrainingTypeComponent } from './steps/step-training-type.component';
+import { StepTrainingDetailsComponent } from './steps/step-training-details.component';
+import { StepSuccessComponent } from './steps/step-success.component';
 
 interface TrainingStep {
   title: string;
@@ -51,7 +55,14 @@ interface TrainingLap {
   templateUrl: './training-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./training-modal.css'],
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    StepDateTimeComponent,
+    StepTrainingTypeComponent,
+    StepTrainingDetailsComponent,
+    StepSuccessComponent
+  ],
 })
 export class TrainingModalComponent {
   showModal = input<boolean>(false);
@@ -488,6 +499,10 @@ export class TrainingModalComponent {
 
   updateCooldown(cooldown: string) {
     this.trainingData.update(data => ({ ...data, cooldown }));
+  }
+
+  updateLaps(laps: TrainingLap[]) {
+    this.trainingData.update(data => ({ ...data, laps }));
   }
 
   updateWarmupDistance(distance: number) {

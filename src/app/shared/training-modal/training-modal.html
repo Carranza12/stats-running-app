@@ -76,518 +76,86 @@
       }
 
       <!-- Step specific content -->
-      @switch (currentStep()) {
-      @case (0) {
-      <div class="space-y-3">
-        <!-- Fecha -->
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Fecha del entrenamiento</label>
-          <input type="date" [value]="trainingData().date" (change)="updateDate($any($event.target).value)"
-            class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-sm">
-        </div>
-
-        <!-- Hora -->
-        <div>
-          <label class="block text-xs font-medium mb-1.5">¿A qué hora iniciaste el entrenamiento?</label>
-          <input type="time" [value]="trainingData().time" (change)="updateTime($any($event.target).value)"
-            class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-sm">
-        </div>
-      </div>
+      @if (currentStep() === 0) {
+      <app-step-date-time
+        [date]="trainingData().date"
+        [time]="trainingData().time"
+        (dateChange)="updateDate($event)"
+        (timeChange)="updateTime($event)">
+      </app-step-date-time>
       }
-      @case (1) {
-      <div class="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
-        @for (type of trainingTypes; track type) {
-        <button (click)="selectTrainingType(type)"
-          class="aspect-square p-3 md:p-4 rounded-xl flex flex-col items-center justify-center text-center transition-all duration-300"
-          [class]="trainingData().type === type ? 'bg-blue-500 hover:bg-blue-600 scale-105' : 'bg-gray-800/50 hover:bg-gray-700/50'">
-          <svg class="w-8 h-8 md:w-10 md:h-10 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-            stroke-width="2">
-            @switch (type) {
-            @case ('Entrenamiento de recuperación') {
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l7.5-7.5 7.5 7.5m-15 6l7.5-7.5 7.5 7.5" />
-            }
-            @case ('Entrenamiento de pista o de intensidad') {
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            }
-            @case ('Distancia larga') {
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-            }
-            @case ('Trote suave') {
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-            }
-            @case ('Entrenamiento cruzado') {
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
-            }
-            @case ('Ejercicios de fuerza') {
-            <!-- Icono de pesa/dumbbell -->
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M3 12h3m12 0h3M6 9v6m12-6v6M9 15h6M9 9h6m-6 0a3 3 0 013-3m3 3a3 3 0 00-3-3m-6 6a3 3 0 01-3 3m9-3a3 3 0 003 3M12 3v18" />
-            }
-            }
-          </svg>
-          <span class="font-semibold text-xs md:text-sm leading-tight">{{type}}</span>
-        </button>
-        }
-      </div>
+
+      @if (currentStep() === 1) {
+      <app-step-training-type
+        [selectedType]="trainingData().type"
+        (typeSelected)="selectTrainingType($event)">
+      </app-step-training-type>
       }
-      @case (2) {
-      <div class="space-y-3">
-        <!-- Tipo de entrenamiento seleccionado -->
-        <div class="bg-gray-800/50 rounded-lg px-3 py-2 border border-gray-700">
-          <div class="text-[10px] md:text-xs text-gray-400 uppercase tracking-wide mb-0.5">Tipo de entrenamiento</div>
-          <div class="text-sm md:text-base font-semibold text-blue-400">{{trainingData().type}}</div>
-        </div>
 
-        <!-- Título del entrenamiento -->
-        <div>
-          <label class="block text-xs md:text-sm font-medium mb-1.5">Título del entrenamiento</label>
-          <input type="text" placeholder="Ej: Fartlek matutino, Series 400m, etc." [value]="trainingData().title || ''"
-            (input)="updateTitle($any($event.target).value)"
-            class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-sm md:text-base placeholder:text-xs md:placeholder:text-sm">
-        </div>
-
-        <!-- Distancia (oculta para Entrenamiento cruzado) -->
-        @if (trainingData().type !== 'Entrenamiento cruzado') {
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Distancia total del entrenamiento</label>
-          <div class="flex justify-center">
-            <div class="grid grid-cols-2 gap-2 max-w-xs w-full">
-              <!-- Kilómetros -->
-              <div>
-                <input type="number" min="0" step="1" placeholder="0" [value]="trainingData().kilometers || ''"
-                  (input)="updateKilometers(+$any($event.target).value)"
-                  class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
-                <div class="text-center text-gray-400 text-[10px] mt-0.5">km</div>
-              </div>
-
-              <!-- Metros -->
-              <div>
-                <input type="number" min="0" max="999" step="1" placeholder="0" [value]="trainingData().meters || ''"
-                  (input)="updateMeters(+$any($event.target).value)"
-                  class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
-                <div class="text-center text-gray-400 text-[10px] mt-0.5">metros</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        }
-
-        <!-- Duración -->
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Duración del entrenamiento</label>
-          <div class="grid grid-cols-3 gap-2">
-            <!-- Horas -->
-            <div>
-              <input type="number" min="0" placeholder="00" [value]="trainingData().hours || ''"
-                (input)="updateHours(+$any($event.target).value)"
-                class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
-              <div class="text-center text-gray-400 text-[10px] mt-0.5">horas</div>
-            </div>
-
-            <!-- Minutos -->
-            <div>
-              <input type="number" min="0" max="59" placeholder="00" [value]="trainingData().minutes || ''"
-                (input)="updateMinutes(+$any($event.target).value)"
-                class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
-              <div class="text-center text-gray-400 text-[10px] mt-0.5">minutos</div>
-            </div>
-
-            <!-- Segundos -->
-            <div>
-              <input type="number" min="0" max="59" placeholder="00" [value]="trainingData().seconds || ''"
-                (input)="updateSeconds(+$any($event.target).value)"
-                class="w-full px-2 py-1.5 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-center text-base placeholder:text-xs">
-              <div class="text-center text-gray-400 text-[10px] mt-0.5">segundos</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Campos específicos para Entrenamiento de pista o de intensidad -->
-        @if (trainingData().type === 'Entrenamiento de pista o de intensidad') {
-        <!-- Calentamiento -->
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Notas de calentamiento</label>
-          <textarea placeholder="Agrega los detalles de tu calentamiento (ejercicios, duración, intensidad...)" rows="2"
-            [value]="trainingData().warmup || ''" (input)="updateWarmup($any($event.target).value)"
-            class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
-                  </textarea>
-
-          <!-- Datos del calentamiento -->
-          <label class="block text-xs font-medium mb-1.5 mt-3">Datos del calentamiento</label>
-          <div class="grid grid-cols-4 gap-2">
-            <div>
-              <label class="block text-[10px] text-gray-400 mb-1">Distancia (km)</label>
-              <input type="number" min="0" step="0.1" placeholder="0.0" [value]="trainingData().warmupDistance || ''"
-                (input)="updateWarmupDistance(+$any($event.target).value)"
-                class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-[10px] text-gray-400 mb-1">Tiempo (min)</label>
-              <input type="number" min="0" placeholder="0" [value]="trainingData().warmupTime || ''"
-                (input)="updateWarmupTime(+$any($event.target).value)"
-                class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-[10px] text-gray-400 mb-1">Pulso (bpm)</label>
-              <input type="number" min="60" max="220" placeholder="120" [value]="trainingData().warmupHeartRate || ''"
-                (input)="updateWarmupHeartRate(+$any($event.target).value)"
-                class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-[10px] text-gray-400 mb-1">Ritmo (min/km)</label>
-              <input type="text" readonly [value]="warmupPace()" placeholder="--:--"
-                class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-700/50 border border-gray-600 text-gray-300 cursor-not-allowed">
-            </div>
-          </div>
-        </div>
-
-        <!-- Laps/Segmentos -->
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <label class="block text-xs font-medium">Laps/Segmentos</label>
-            <button type="button" (click)="addLap()"
-              class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors flex items-center gap-1">
-              <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-              </svg>
-              Agregar Lap
-            </button>
-          </div>
-
-          <!-- Lista de laps -->
-          @if((trainingData().laps?.length || 0) > 0){
-          <div class="space-y-3">
-            @for (lap of trainingData().laps; track lap.id; let i = $index) {
-            <div class="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50">
-
-              <!-- Header del lap -->
-              <div class="flex items-center justify-between mb-3">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-medium text-gray-400">Lap {{i + 1}}</span>
-                  <select [value]="lap.type" (change)="updateLapType(lap.id, $any($event.target).value)"
-                    class="px-2 py-1 bg-gray-800/50 border border-gray-700 rounded text-xs">
-                    <option value="carrera">🏃 Carrera</option>
-                    <option value="descanso">⏸️ Descanso</option>
-                  </select>
-                </div>
-                <button type="button" (click)="removeLap(lap.id)" class="text-red-400 hover:text-red-300 p-1">
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              </div>
-
-              <!-- Campos del lap -->
-              <div class="grid grid-cols-2 gap-3">
-                <!-- Tipo de descanso (solo para descansos) -->
-                @if (lap.type === 'descanso') {
-                <div class="col-span-2">
-                  <label class="block text-[10px] text-gray-400 mb-1">Tipo de descanso</label>
-                  <div class="flex gap-2">
-                    <label class="flex items-center">
-                      <input type="radio" name="restType-{{lap.id}}" value="distancia"
-                        [checked]="lap.restType === 'distancia' || !lap.restType"
-                        (change)="updateLapRestType(lap.id, 'distancia')" class="mr-1">
-                      <span class="text-xs">Por distancia</span>
-                    </label>
-                    <label class="flex items-center">
-                      <input type="radio" name="restType-{{lap.id}}" value="tiempo"
-                        [checked]="lap.restType === 'tiempo'" (change)="updateLapRestType(lap.id, 'tiempo')"
-                        class="mr-1">
-                      <span class="text-xs">Por tiempo</span>
-                    </label>
-                  </div>
-                </div>
-                }
-
-                <!-- Primera fila: Distancia (para carreras o descansos por distancia) -->
-                @if (lap.type === 'carrera' || (lap.type === 'descanso' && lap.restType !== 'tiempo')) {
-                <div class="col-span-2">
-                  <label class="block text-[10px] text-gray-400 mb-1">Distancia</label>
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      <input type="number" min="0" step="1" placeholder="0" [value]="lap.distanceKm || ''"
-                        (input)="updateLapDistanceKm(lap.id, +$any($event.target).value)"
-                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-                      <div class="text-center text-gray-400 text-[9px] mt-0.5">km</div>
-                    </div>
-                    <div>
-                      <input type="number" min="0" max="999" step="1" placeholder="0" [value]="lap.distanceMeters || ''"
-                        (input)="updateLapDistanceMeters(lap.id, +$any($event.target).value)"
-                        class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-                      <div class="text-center text-gray-400 text-[9px] mt-0.5">metros</div>
-                    </div>
-                  </div>
-                </div>
-                }
-
-                <!-- Segunda fila: Tiempo y Pulso -->
-                <div>
-                  <label class="block text-[10px] text-gray-400 mb-1">Tiempo (H:MM:SS)</label>
-                  <input type="text" placeholder="0:00:00" [value]="lap.time || ''"
-                    (input)="updateLapTime(lap.id, $any($event.target).value)"
-                    class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-                </div>
-                <div>
-                  <label class="block text-[10px] text-gray-400 mb-1">Pulso (bpm)</label>
-                  <input type="number" min="60" max="220" placeholder="140" [value]="lap.heartRate || ''"
-                    (input)="updateLapHeartRate(lap.id, +$any($event.target).value)"
-                    class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-                </div>
-
-                <!-- Tercera fila: Pace (solo para carreras o descansos con distancia) -->
-                @if (lap.type === 'carrera' || (lap.type === 'descanso' && lap.restType !== 'tiempo')) {
-                <div class="col-span-2">
-                  <label class="block text-[10px] text-gray-400 mb-1">Ritmo (min/km)</label>
-                  <input type="text" readonly [value]="getLapPace(lap)" placeholder="--:--"
-                    class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-700/50 border border-gray-600 text-gray-300 cursor-not-allowed">
-                </div>
-                }
-              </div>
-            </div>
-            }
-          </div>
-          }
-
-          @if((trainingData().laps?.length || 0) === 0){
-          <div class="text-center py-4 text-gray-500 text-sm">
-            No hay laps agregados. Haz clic en "Agregar Lap" para comenzar.
-          </div>
-          }
-          <!-- Mensaje cuando no hay laps -->
-
-        </div>
-
-        <!-- Trabajo Principal -->
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Notas de trabajo principal</label>
-          <textarea
-            placeholder="Explica los detalles de tu entrenamiento: series, repeticiones, ritmo, cómo te sentiste, cuándo recuperaste..."
-            rows="3" [value]="trainingData().mainWork || ''" (input)="updateMainWork($any($event.target).value)"
-            class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
-                  </textarea>
-        </div>
-
-        <!-- Enfriamiento -->
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Notas de enfriamiento</label>
-          <textarea placeholder="Describe tu enfriamiento: trote suave, estiramientos, duración..." rows="2"
-            [value]="trainingData().cooldown || ''" (input)="updateCooldown($any($event.target).value)"
-            class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
-                  </textarea>
-
-          <!-- Datos del enfriamiento -->
-          <label class="block text-xs font-medium mb-1.5 mt-3">Datos del enfriamiento</label>
-          <div class="grid grid-cols-4 gap-2">
-            <div>
-              <label class="block text-[10px] text-gray-400 mb-1">Distancia (km)</label>
-              <input type="number" min="0" step="0.1" placeholder="0.0" [value]="trainingData().cooldownDistance || ''"
-                (input)="updateCooldownDistance(+$any($event.target).value)"
-                class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-[10px] text-gray-400 mb-1">Tiempo (min)</label>
-              <input type="number" min="0" placeholder="0" [value]="trainingData().cooldownTime || ''"
-                (input)="updateCooldownTime(+$any($event.target).value)"
-                class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-[10px] text-gray-400 mb-1">Pulso (bpm)</label>
-              <input type="number" min="60" max="220" placeholder="100" [value]="trainingData().cooldownHeartRate || ''"
-                (input)="updateCooldownHeartRate(+$any($event.target).value)"
-                class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none">
-            </div>
-            <div>
-              <label class="block text-[10px] text-gray-400 mb-1">Ritmo (min/km)</label>
-              <input type="text" readonly [value]="cooldownPace()" placeholder="--:--"
-                class="w-full px-2 py-1.5 rounded text-center text-sm bg-gray-700/50 border border-gray-600 text-gray-300 cursor-not-allowed">
-            </div>
-          </div>
-        </div>
-        }
-
-        <!-- Escala del esfuerzo -->
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Escala del esfuerzo</label>
-          <p class="text-[10px] text-gray-400 mb-2">1 = Súper fácil • 10 = Muy duro</p>
-          <div class="grid grid-cols-10 gap-1.5">
-            @for (level of [1,2,3,4,5,6,7,8,9,10]; track level) {
-            <button type="button" (click)="updateEffort(level)"
-              class="aspect-square rounded-lg flex items-center justify-center font-bold text-xs transition-all duration-200"
-              [class]="getEffortClasses(level)">
-              {{level}}
-            </button>
-            }
-          </div>
-        </div>
-
-        <!-- Pulso promedio (solo para entrenamientos que no sean pista/intensidad) -->
-        @if (trainingData().type !== 'Entrenamiento de pista o de intensidad') {
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Pulso promedio (opcional)</label>
-          <input type="number" min="60" max="220" placeholder="140" [value]="trainingData().averageHeartRate || ''"
-            (input)="updateAverageHeartRate(+$any($event.target).value)"
-            class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none text-sm placeholder:text-xs">
-          <div class="text-[10px] text-gray-400 mt-1">BPM (latidos por minuto)</div>
-        </div>
-        }
-
-        <!-- Notas -->
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Notas adicionales</label>
-          <textarea placeholder="Describe cómo te sentiste, detalles del entrenamiento..." rows="2"
-            [value]="trainingData().notes" (input)="updateNotes($any($event.target).value)"
-            class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border border-gray-700 focus:border-blue-500 focus:outline-none resize-none text-sm placeholder:text-xs">
-                </textarea>
-        </div>
-
-        <!-- Evidencias/Fotos -->
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Evidencias (Fotos)</label>
-          <input type="file" multiple accept="image/*" (change)="onFileSelect($event)" class="hidden" #fileInput>
-          <button (click)="fileInput.click()"
-            class="w-full px-3 py-2 rounded-lg bg-gray-800/50 border-2 border-dashed border-gray-700 hover:border-blue-500 transition-colors">
-            <svg class="w-5 h-5 mx-auto mb-0.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            <span class="text-gray-400 text-xs">Agregar fotos</span>
-          </button>
-
-          <!-- Preview de fotos -->
-          @if (existingPhotos().length > 0 || selectedPhotos().length > 0) {
-          <div class="grid grid-cols-2 gap-3 mt-3">
-            <!-- Fotos existentes -->
-            @for (photoUrl of existingPhotos(); track $index) {
-            <div class="relative">
-              <img [src]="photoUrl" (click)="expandPhoto(photoUrl)"
-                class="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity">
-              <div class="absolute top-1 left-1 bg-blue-500 text-white text-xs px-1.5 py-0.5 rounded">
-                Existente
-              </div>
-              <button (click)="removeExistingPhoto($index); $event.stopPropagation()"
-                class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white text-xs hover:bg-red-600">
-                ✕
-              </button>
-            </div>
-            }
-            <!-- Fotos nuevas -->
-            @for (photo of selectedPhotos(); track $index) {
-            <div class="relative">
-              <img [src]="photo.preview" (click)="expandPhoto(photo.preview)"
-                class="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity">
-              <div class="absolute top-1 left-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded">
-                Nueva
-              </div>
-              <button (click)="removePhoto($index); $event.stopPropagation()"
-                class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white text-xs hover:bg-red-600">
-                ✕
-              </button>
-            </div>
-            }
-          </div>
-          }
-        </div>
-      </div>
+      @if (currentStep() === 2) {
+      <app-step-training-details
+        [trainingType]="trainingData().type"
+        [title]="trainingData().title || ''"
+        [kilometers]="trainingData().kilometers"
+        [meters]="trainingData().meters"
+        [hours]="trainingData().hours"
+        [minutes]="trainingData().minutes"
+        [seconds]="trainingData().seconds"
+        [effort]="trainingData().effort"
+        [averageHeartRate]="trainingData().averageHeartRate || null"
+        [warmup]="trainingData().warmup || ''"
+        [warmupDistance]="trainingData().warmupDistance"
+        [warmupTime]="trainingData().warmupTime"
+        [warmupHeartRate]="trainingData().warmupHeartRate"
+        [mainWork]="trainingData().mainWork || ''"
+        [laps]="trainingData().laps || []"
+        [cooldown]="trainingData().cooldown || ''"
+        [cooldownDistance]="trainingData().cooldownDistance"
+        [cooldownTime]="trainingData().cooldownTime"
+        [cooldownHeartRate]="trainingData().cooldownHeartRate"
+        [notes]="trainingData().notes"
+        [selectedPhotos]="selectedPhotos()"
+        [existingPhotos]="existingPhotos()"
+        (titleChange)="updateTitle($event)"
+        (kilometersChange)="updateKilometers($event)"
+        (metersChange)="updateMeters($event)"
+        (hoursChange)="updateHours($event)"
+        (minutesChange)="updateMinutes($event)"
+        (secondsChange)="updateSeconds($event)"
+        (effortChange)="updateEffort($event)"
+        (averageHeartRateChange)="updateAverageHeartRate($event)"
+        (warmupChange)="updateWarmup($event)"
+        (warmupDistanceChange)="updateWarmupDistance($event)"
+        (warmupTimeChange)="updateWarmupTime($event)"
+        (warmupHeartRateChange)="updateWarmupHeartRate($event)"
+        (mainWorkChange)="updateMainWork($event)"
+        (lapsChange)="updateLaps($event)"
+        (cooldownChange)="updateCooldown($event)"
+        (cooldownDistanceChange)="updateCooldownDistance($event)"
+        (cooldownTimeChange)="updateCooldownTime($event)"
+        (cooldownHeartRateChange)="updateCooldownHeartRate($event)"
+        (notesChange)="updateNotes($event)"
+        (fileSelect)="onFileSelect($event)"
+        (removePhoto)="removePhoto($event)"
+        (removeExistingPhoto)="removeExistingPhoto($event)"
+        (expandPhoto)="expandPhoto($event)">
+      </app-step-training-details>
       }
-      @case (3) {
-      <!-- Success Step -->
-      <div class="flex flex-col items-center justify-center py-6 space-y-4">
-        <!-- Success Icon -->
-        <div class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center animate-bounce">
-          <svg class="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
 
-        <!-- Success Message -->
-        <div class="text-center">
-          <h3 class="text-xl font-bold text-green-400 mb-1">¡Entrenamiento guardado con éxito!</h3>
-          <p class="text-gray-400 text-xs">Tu sesión ha sido registrada correctamente</p>
-        </div>
-
-        <!-- Training Summary -->
-        <div class="w-full bg-gray-800/50 rounded-xl p-4 space-y-3 border border-gray-700">
-          <!-- Title -->
-          <div class="text-center pb-2 border-b border-gray-700">
-            <div class="text-sm font-bold text-white">{{trainingData().title}}</div>
-            <div class="text-[10px] text-blue-400 uppercase tracking-wide mt-0.5">{{trainingData().type}}</div>
-          </div>
-
-          <!-- Stats Grid -->
-          <div class="grid grid-cols-2 gap-3">
-            <!-- Date & Time -->
-            <div class="bg-gray-800/80 rounded-lg p-2 text-center">
-              <svg class="w-5 h-5 mx-auto mb-1 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <div class="text-[10px] text-gray-400 uppercase">Fecha</div>
-              <div class="text-xs font-semibold text-white">{{trainingData().date}}</div>
-              <div class="text-[10px] text-gray-500">{{trainingData().time}}</div>
-            </div>
-
-            <!-- Distance -->
-            @if (trainingData().type !== 'Entrenamiento cruzado') {
-            <div class="bg-gray-800/80 rounded-lg p-2 text-center">
-              <svg class="w-5 h-5 mx-auto mb-1 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-              </svg>
-              <div class="text-[10px] text-gray-400 uppercase">Distancia</div>
-              <div class="text-xs font-semibold text-white">
-                {{trainingData().kilometers}}km {{trainingData().meters}}m
-              </div>
-            </div>
-            }
-
-            <!-- Duration -->
-            <div class="bg-gray-800/80 rounded-lg p-2 text-center">
-              <svg class="w-5 h-5 mx-auto mb-1 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <div class="text-[10px] text-gray-400 uppercase">Duración</div>
-              <div class="text-xs font-semibold text-white">
-                @if (trainingData().hours > 0) {{{trainingData().hours}}h }
-                @if (trainingData().minutes > 0) {{{trainingData().minutes}}m }
-                @if (trainingData().seconds > 0) {{{trainingData().seconds}}s}
-              </div>
-            </div>
-
-            <!-- Effort -->
-            <div class="bg-gray-800/80 rounded-lg p-2 text-center">
-              <svg class="w-5 h-5 mx-auto mb-1 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-              <div class="text-[10px] text-gray-400 uppercase">Esfuerzo</div>
-              <div class="text-xs font-semibold text-white">{{trainingData().effort}}/10</div>
-            </div>
-          </div>
-
-          <!-- Notes -->
-          @if (trainingData().notes) {
-          <div class="bg-gray-800/80 rounded-lg p-2">
-            <div class="text-[10px] text-gray-400 uppercase mb-1">Notas</div>
-            <div class="text-xs text-gray-300 line-clamp-3">{{trainingData().notes}}</div>
-          </div>
-          }
-
-          <!-- Photos Count -->
-          @if (existingPhotos().length > 0 || selectedPhotos().length > 0) {
-          <div class="flex items-center justify-center gap-1.5 text-xs text-gray-400">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>{{existingPhotos().length + selectedPhotos().length}} foto(s) adjuntada(s)</span>
-          </div>
-          }
-        </div>
-      </div>
-      }
+      @if (currentStep() === 3) {
+      <app-step-success
+        [title]="trainingData().title"
+        [date]="trainingData().date"
+        [time]="trainingData().time"
+        [trainingType]="trainingData().type"
+        [kilometers]="trainingData().kilometers"
+        [meters]="trainingData().meters"
+        [hours]="trainingData().hours"
+        [minutes]="trainingData().minutes"
+        [seconds]="trainingData().seconds"
+        [effort]="trainingData().effort"
+        [notes]="trainingData().notes">
+      </app-step-success>
       }
     </div>
   </div>
