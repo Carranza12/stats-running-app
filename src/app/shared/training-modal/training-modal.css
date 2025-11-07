@@ -3,9 +3,10 @@
   touch-action: none;
   overscroll-behavior: contain;
   /* Asegurar que el modal ocupe todo el espacio disponible en móviles */
-  height: 100vh;
-  height: 100dvh; /* Dynamic viewport height para móviles modernos */
-  height: -webkit-fill-available; /* Soporte para iOS Safari */
+  height: 100vh !important;
+  height: 100dvh !important; /* Dynamic viewport height para móviles modernos */
+  height: -webkit-fill-available !important; /* Soporte para iOS Safari */
+  min-height: 100vh;
 }
 
 .training-modal.modal-exit {

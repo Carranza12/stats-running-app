@@ -192,22 +192,9 @@ export class TrainingService {
   }
 
   getWeeklyTrainings(userId: string, startDate: string, endDate: string): Observable<Training[]> {
-    const cacheKey = this.getCacheKey(userId, 'weekly_trainings', { startDate, endDate });
-    const cachedData = this.getCachedData<Training[]>(cacheKey);
-
-    // If offline, always return cached data if available
+    // If offline, return empty array (no cache for simplicity)
     if (!this.networkStatus.isOnline) {
-      if (cachedData) {
-        return from(Promise.resolve(cachedData));
-      } else {
-        // Return empty array if no cache and offline
-        return from(Promise.resolve([]));
-      }
-    }
-
-    // Online behavior - check cache first
-    if (cachedData) {
-      return from(Promise.resolve(cachedData));
+      return from(Promise.resolve([]));
     }
 
     const trainingsRef = runInInjectionContext(this.injector, () => collection(this.firestore, 'trainings'));
@@ -215,14 +202,9 @@ export class TrainingService {
       trainingsRef,
       where('user_id', '==', userId),
       where('date', '>=', startDate),
-      where('date', '<=', endDate)
+      where('date', '<=', endDate),
+      orderBy('date', 'desc')
     ));
-
-    // Setup realtime listener for this query
-    this.setupRealtimeListener(userId, 'trainings', [
-      runInInjectionContext(this.injector, () => where('date', '>=', startDate)),
-      runInInjectionContext(this.injector, () => where('date', '<=', endDate))
-    ]);
 
     return from(
       runInInjectionContext(this.injector, () => getDocs(q)).then(snapshot => {
@@ -231,31 +213,15 @@ export class TrainingService {
           ...doc.data()
         } as Training));
 
-        // Cache the results
-        this.setCachedData(cacheKey, trainings, userId);
-
         return trainings;
       })
     );
   }
 
   getLast12WeeksTrainings(userId: string): Observable<ChartDataPoint[]> {
-    const cacheKey = this.getCacheKey(userId, 'yearly_trainings');
-    const cachedData = this.getCachedData<ChartDataPoint[]>(cacheKey);
-
-    // If offline, always return cached data if available
+    // If offline, return empty array (no cache for simplicity)
     if (!this.networkStatus.isOnline) {
-      if (cachedData) {
-        return from(Promise.resolve(cachedData));
-      } else {
-        // Return empty array if no cache and offline
-        return from(Promise.resolve([]));
-      }
-    }
-
-    // Online behavior - check cache first
-    if (cachedData) {
-      return from(Promise.resolve(cachedData));
+      return from(Promise.resolve([]));
     }
 
     const weeks: { startDate: string; endDate: string }[] = [];
@@ -283,9 +249,6 @@ export class TrainingService {
       });
     }
 
-    // Setup realtime listener for trainings collection
-    this.setupRealtimeListener(userId, 'trainings');
-
     // Fetch trainings for each week and sum distances
     const weekPromises = weeks.map((week, index) => {
       const trainingsRef = runInInjectionContext(this.injector, () => collection(this.firestore, 'trainings'));
@@ -312,13 +275,7 @@ export class TrainingService {
       });
     });
 
-    return from(
-      Promise.all(weekPromises).then(data => {
-        // Cache the results
-        this.setCachedData(cacheKey, data, userId);
-        return data;
-      })
-    );
+    return from(Promise.all(weekPromises));
   }
 
   // New method for getting paginated trainings (for training history)
@@ -327,25 +284,12 @@ export class TrainingService {
     limitCount: number = 10,
     startAfterDoc?: QueryDocumentSnapshot
   ): Observable<{ trainings: Training[], hasMore: boolean, lastDoc?: QueryDocumentSnapshot }> {
-    const cacheKey = this.getCacheKey(userId, 'paginated_trainings', { limitCount, startAfter: startAfterDoc?.id });
-    const cachedData = this.getCachedData<any>(cacheKey);
-
-    // If offline, always return cached data if available
+    // If offline, return empty result (no cache for simplicity)
     if (!this.networkStatus.isOnline) {
-      if (cachedData) {
-        return from(Promise.resolve(cachedData));
-      } else {
-        // Return empty result if no cache and offline
-        return from(Promise.resolve({
-          trainings: [],
-          hasMore: false
-        }));
-      }
-    }
-
-    // Online behavior - check cache first
-    if (cachedData) {
-      return from(Promise.resolve(cachedData));
+      return from(Promise.resolve({
+        trainings: [],
+        hasMore: false
+      }));
     }
 
     const trainingsRef = runInInjectionContext(this.injector, () => collection(this.firestore, 'trainings'));
@@ -360,9 +304,6 @@ export class TrainingService {
       q = runInInjectionContext(this.injector, () => query(q, startAfter(startAfterDoc)));
     }
 
-    // Setup realtime listener for trainings collection
-    this.setupRealtimeListener(userId, 'trainings');
-
     return from(
       runInInjectionContext(this.injector, () => getDocs(q)).then(snapshot => {
         const trainings = snapshot.docs.map(doc => ({
@@ -375,9 +316,6 @@ export class TrainingService {
           hasMore: snapshot.docs.length === limitCount,
           lastDoc: snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : undefined
         };
-
-        // Cache the results
-        this.setCachedData(cacheKey, result, userId);
 
         return result;
       })

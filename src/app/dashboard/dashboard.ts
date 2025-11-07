@@ -189,9 +189,21 @@ export class DashboardComponent implements OnInit {
       console.log('Loading training stats for user:', user?.uid);
 
       if (user) {
-        // Obtener entrenamientos de los últimos 30 días para estadísticas
-        const endDate = new Date().toISOString().split('T')[0];
-        const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        // Calcular fechas de la semana actual (lunes a domingo)
+        const now = new Date();
+        const dayOfWeek = now.getDay(); // 0 = domingo, 1 = lunes, etc.
+        const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // Si es domingo, retroceder 6 días
+        
+        const monday = new Date(now);
+        monday.setDate(now.getDate() + mondayOffset);
+        
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        
+        const startDate = monday.toISOString().split('T')[0];
+        const endDate = sunday.toISOString().split('T')[0];
+        
+        console.log(`Loading training stats for current week: ${startDate} to ${endDate}`);
 
         const trainings = await this.trainingService.getWeeklyTrainings(user.uid, startDate, endDate).toPromise() || [];
 
@@ -204,7 +216,7 @@ export class DashboardComponent implements OnInit {
         // Si está offline y no hay datos cacheados, mostrar mensaje especial
         if (!this.networkStatus.isOnline && trainings.length === 0) {
           this.userData.set({
-            streak: 'Sin datos disponibles offline',
+            streak: '😢 Sin datos disponibles offline',
             target: {
               current: 0,
               goal: this.weeklyGoal(),
@@ -218,22 +230,52 @@ export class DashboardComponent implements OnInit {
               avgPace: 0,
               avgDistance: 0
             },
-            events: this.userData().events
+            events: [
+              {
+                title: '📱 Modo offline',
+                description: 'Conéctate a internet para ver tus entrenamientos y sincronizar nuevos datos.',
+                type: 'primary'
+              },
+              {
+                title: '🏃‍♂️ ¡Sigue entrenando!',
+                description: 'Aunque estés offline, puedes seguir entrenando. Tus datos se sincronizarán cuando tengas conexión.',
+                type: 'success'
+              }
+            ]
           });
           return;
         }
 
-        // Calcular estadísticas
+        // Calcular estadísticas de la semana actual
         const stats = this.calculateStats(trainings);
 
         const streak = this.calculateStreak(trainings);
         const target = this.calculateTarget(stats.totalDistance);
 
+        // Mensaje especial cuando no hay entrenamientos
+        let streakMessage = '';
+        if (trainings.length === 0) {
+          streakMessage = '😢 Aún no tienes entrenamientos esta semana';
+        } else {
+          streakMessage = `${trainings.length} entrenamientos esta semana`;
+        }
+
         this.userData.set({
-          streak: `${streak} días corriendo seguidos`,
+          streak: streakMessage,
           target: target,
           stats: stats,
-          events: this.userData().events // Mantener eventos hardcodeados por ahora
+          events: trainings.length === 0 ? [
+            {
+              title: '🏃‍♂️ ¡Es hora de empezar!',
+              description: '¡No te desanimes! Cada gran corredor empezó con su primer paso. Presiona el botón + para registrar tu primer entrenamiento de la semana.',
+              type: 'primary'
+            },
+            {
+              title: '💪 Tu momento es ahora',
+              description: 'La semana apenas comienza y tienes 7 días llenos de oportunidades para moverte. ¡Tú puedes hacerlo!',
+              type: 'success'
+            }
+          ] : this.userData().events // Mantener eventos normales si hay entrenamientos
         });
       } else {
         console.warn('No user found for training stats, skipping');

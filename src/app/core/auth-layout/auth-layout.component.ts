@@ -8,6 +8,7 @@ import { TrainingService } from '../../core/services/training.service';
 import { TrainingModalComponent } from '../../shared/training-modal/training-modal';
 import { TrainingModalService } from '../../core/services/training-modal.service';
 import { BottomNavigationComponent } from '../../shared/bottom-navigation';
+import { DomSanitizer } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-auth-layout',
@@ -21,6 +22,7 @@ export class AuthLayoutComponent {
   private router = inject(Router);
   private trainingService = inject(TrainingService);
   private trainingModalService = inject(TrainingModalService);
+  private sanitizer = inject(DomSanitizer);
 
   // Window width signals
   windowWidth = signal<number>(0);
@@ -38,9 +40,9 @@ export class AuthLayoutComponent {
     actions: [
       {
         label: 'Nuevo entrenamiento',
-        icon: `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        icon: this.sanitizer.bypassSecurityTrustHtml(`<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-        </svg>`,
+        </svg>`),
         action: () => this.trainingModalService.openModal(),
         color: 'bg-blue-500 hover:bg-blue-600'
       }

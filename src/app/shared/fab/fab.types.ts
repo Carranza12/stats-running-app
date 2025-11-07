@@ -1,6 +1,8 @@
+import { SafeHtml } from '@angular/platform-browser';
+
 export interface FabAction {
   label: string;
-  icon: string;
+  icon: string | SafeHtml;
   action: () => void;
   color?: string;
   disabled?: boolean;
